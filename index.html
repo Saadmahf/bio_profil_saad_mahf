@@ -65,7 +65,7 @@
     <div class="c4"><figure class="portrait"><img src="assets/img/profile.jpg" alt="Portrait of Saad Mahfoudi" loading="lazy"><figcaption><span>Saad Mahfoudi</span><span>Casablanca</span></figcaption></figure></div>
     <div class="c8 intro">
       <span class="mlabel">Who I am</span>
-      <p style="margin-top:14px" data-fr="Je suis ingénieur en systèmes électriques et embarqués chez Capgemini Engineering, au sein de l'équipe HV Safety Integration pour Stellantis.">I'm an electrical and embedded systems engineer at Capgemini Engineering, working for Stellantis in the High-Voltage Safety Integration team. My work sits where the electrical architecture of an electric vehicle meets its measurements: I validate HV networks, analyse DC-bus behaviour in time and frequency, and use simulation to explain what the signals show.</p>
+      <p style="margin-top:14px" data-fr="Je suis ingénieur en systèmes électriques et embarqués chez Capgemini Engineering, au sein de l'équipe HV Safety Integration pour Stellantis.">I'm an electrical and embedded systems engineer at Capgemini Engineering, working for Stellantis in the High-Voltage Safety Integration team. My work sits where the electrical architecture of an electric vehicle meets its measurements: I validate HV networks, analyse DC-bus behaviour in time and frequency, and use simulation to explain what the signals show. On an internal BMS proof of concept I went from the Simulink / Stateflow model to the hardware: I now lead the phase where the supervisor runs as C firmware on a microcontroller, tested on a hardware-in-the-loop bench.</p>
       <p>Before that I built test tools at NGE Automotive (C firmware, CAN / CAN-FD and LIN on an RP2040, PCBs, a PWM-controlled buck converter) and modelled battery management systems in MATLAB, Simulink and Stateflow. What I enjoy most is opening a complex system and understanding what is happening inside it, layer by layer.</p>
       <dl class="facts">
         <div><dt>Current</dt><dd>Capgemini Engineering · Stellantis</dd></div><div><dt>Team</dt><dd>HV Safety Integration</dd></div><div><dt>Based in</dt><dd>Casablanca, Morocco</dd></div>
@@ -151,12 +151,12 @@
         <dl class="spec5">
           <div><dt>Role</dt><dd>Member of the HVSI team validating the HV propulsion network of electric and hybrid vehicles.</dd></div>
           <div><dt>System</dt><dd>High-voltage vehicle architecture: battery, BMS, PIM / inverter, DC/DC, HV auxiliaries.</dd></div>
-          <div><dt>Responsibilities</dt><dd><ul><li>HV network validation</li><li>DC-bus analysis</li><li>Ripple &amp; frequency analysis</li><li>DC-link capacitor optimisation</li></ul></dd></div>
-          <div><dt>Tools</dt><dd>MATLAB · Simulink · Simscape · LTspice · Python · Excel · PowerPoint</dd></div>
+          <div><dt>Responsibilities</dt><dd><ul><li>HV network validation</li><li>DC-bus quality tests · ripple &amp; frequency analysis</li><li>DC-link capacitor optimisation from AC analysis (end-of-life sizing)</li><li>Six-step / overmodulation control studies</li><li>HV harness resonance studies</li><li>Internal BMS PoC: modelling, then lead of the hardware / HIL phase</li></ul></dd></div>
+          <div><dt>Tools</dt><dd>MATLAB · Simulink · Stateflow · Simscape · LTspice · ETAS MDA · Python · Embedded C · CMake · Excel</dd></div>
           <div><dt>Engineering output</dt><dd>Time/frequency analyses, simulations, verdicts against requirements and action plans.</dd></div>
         </dl>
         <div class="xp-d"><span class="mlabel">Architecture → analysis chain · animated</span><div id="xpd1" style="margin-top:10px"></div></div>
-        <div class="xp-f"><span class="mlabel" style="font-size:max(.6rem,11px)">No customer data shown · method reproduced with illustrative values</span><a href="projects/hv-validation.html">Enter the HV validation lab →</a></div>
+        <div class="xp-f"><span class="mlabel" style="font-size:max(.6rem,11px)">No customer data shown · method reproduced with illustrative values</span><span style="display:flex;gap:18px;flex-wrap:wrap"><a href="projects/rnd.html#hvmethods">Methods 2026 →</a><a href="projects/bms-hil.html">BMS HIL bench →</a><a href="projects/hv-validation.html">Enter the HV validation lab →</a></span></div>
       </article>
 
       <article class="xp" id="xp2">
@@ -233,6 +233,7 @@
     <a href="projects/hv-validation.html"><b>L.03</b><h4>HV DC bus</h4><p>Probes, ripple, FFT, capacitor sizing, impedance.</p><span>Enter →</span></a>
     <a href="projects/can-lab.html"><b>L.04</b><h4>CAN / CAN-FD</h4><p>Bit-level frames, PIO path, bit timing, PCB.</p><span>Enter →</span></a>
     <a href="projects/thermal.html"><b>L.05</b><h4>Thermal exchanger</h4><p>MIMO state feedback, observer, Takagi–Sugeno.</p><span>Enter →</span></a>
+    <a href="projects/bms-hil.html"><b>L.06 · NEW</b><h4>BMS HIL bench</h4><p>Firmware on a PIC, battery in the PC: fault injection, automated tests.</p><span>Enter →</span></a>
   </div>
 </div></section>
 

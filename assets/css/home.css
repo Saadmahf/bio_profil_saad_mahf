@@ -258,7 +258,7 @@ body.home{background:var(--bg)}
 .chainv{padding:12px}
 .chainv svg{width:100%;height:auto;display:block}
 @media (max-width:960px){.labgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.labgrid>.chainv{grid-column:1/-1;order:-1;border-bottom:1px solid var(--line)}.labgrid>.col:first-child{border-right:1px solid var(--line)}.labgrid>.col:last-child{border-left:0}}
-.stations{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--line);margin-top:24px}
+.stations{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--line);margin-top:24px}
 .stations a{padding:18px;border-right:1px solid var(--line);text-decoration:none;display:grid;gap:8px;transition:background .2s}
 .stations a:last-child{border-right:0}
 .stations a:hover{background:var(--surface)}
@@ -266,6 +266,7 @@ body.home{background:var(--bg)}
 .stations h4{font:700 1.02rem/1.2 var(--f-display);font-stretch:110%;text-transform:uppercase}
 .stations p{font-size:max(.82rem,12.5px);color:var(--muted)}
 .stations span{font:600 max(.64rem,11.5px) var(--f-mono);letter-spacing:.14em;margin-top:auto}
+@media (max-width:1200px){.stations{grid-template-columns:repeat(3,minmax(0,1fr))}.stations a{border-bottom:1px solid var(--line)}}
 @media (max-width:960px){.stations{grid-template-columns:1fr 1fr}.stations a{border-bottom:1px solid var(--line)}}
 
 /* ---------- results ---------- */

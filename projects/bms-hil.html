@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BMS Hardware-in-the-Loop Bench · Saad Mahfoudi</title>
+<meta name="description" content="BMS hardware phase: supervisor firmware in C on a PIC microcontroller, built and flashed with CMake, tested on a hardware-in-the-loop bench where Simulink and Python play the battery.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<style>
+.hil-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px}
+@media (max-width:960px){.hil-grid{grid-template-columns:1fr}}
+.ctlrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctlrow label{display:flex;align-items:center;gap:10px;font:600 .74rem var(--f-mono);color:var(--muted);flex:1;min-width:220px}
+.ctlrow input[type=range]{flex:1;accent-color:var(--hv)}
+.statebox{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.statebox div{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface)}
+.statebox small{display:block;font:600 .62rem var(--f-mono);letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.statebox b{font:700 1.05rem var(--f-mono);color:var(--ink)}
+@media (max-width:620px){.statebox{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.log{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:11.5px/1.55 var(--f-mono);height:212px;overflow:auto;margin:0;white-space:pre;color:var(--muted)}
+.log .tx{color:var(--sig)}.log .rx{color:var(--hv)}.log .ev{color:var(--ink)}
+.flt{display:flex;flex-wrap:wrap;gap:6px}
+.flt button{font:600 .7rem var(--f-mono);letter-spacing:.06em;padding:7px 10px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer}
+.flt button:hover{border-color:var(--hv)}
+.flt button.on{background:var(--hv-soft);border-color:var(--hv)}
+.k-on{color:var(--ok)!important}.k-off{color:var(--muted)!important}.k-bad{color:var(--bad)!important}
+canvas.hc{width:100%;display:block}
+.vflow{display:flex;flex-wrap:wrap;gap:0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.vflow div{flex:1;min-width:150px;padding:16px;border-right:1px solid var(--line)}
+.vflow div:last-child{border-right:0}
+.vflow b{font:600 .66rem var(--f-mono);letter-spacing:.14em;color:var(--hv)}
+.vflow h4{font:700 1rem var(--f-display);font-stretch:110%;text-transform:uppercase;margin:6px 0}
+.vflow p{color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../index.html"><i>SM</i><span>Saad Mahfoudi</span></a>
+  <nav class="nav" aria-label="Sections"><a href="#arch">Architecture</a><a href="#bench">Live bench</a><a href="#tests">Tests</a><a href="#flow">Workflow</a><a href="bms.html">BMS model</a></nav>
+  <div class="tools"><button class="iconbtn" type="button" data-fr-toggle aria-pressed="true" title="Show French translation on hover">FR</button><button class="iconbtn" type="button" data-theme-toggle>☀ Light</button></div>
+</div></header>
+
+<main>
+<div class="wrap p-hero">
+  <a class="crumb" href="../index.html#lab">← lab</a>
+  <p class="eyebrow" style="margin-top:22px" data-fr="L.06 · Gestion batterie · phase matérielle du PoC interne">L.06 · Battery management · hardware phase of the internal PoC</p>
+  <h1 style="margin-top:12px;font-size:clamp(2rem,4.6vw,3.3rem)" data-fr="Banc HIL du BMS : le firmware sur la carte, la batterie dans le PC">BMS hardware-in-the-loop bench: firmware on the board, battery in the PC</h1>
+  <p class="lead" style="margin-top:14px" data-fr="Une fois le modèle Simulink/Stateflow terminé, j'ai lancé la phase matérielle et je la pilote : la logique du superviseur tourne en C sur un microcontrôleur PIC, et le PC joue la batterie.">Once the Simulink / Stateflow model was finished, I launched the hardware phase and now lead it. The supervisor logic runs as C firmware on a PIC microcontroller. A PC plays the battery: Simulink and Python environments feed the MCU its inputs and display everything it decides.</p>
+  <dl class="spec">
+    <div><dt>Target</dt><dd>PIC microcontroller</dd></div>
+    <div><dt>Firmware</dt><dd>Embedded C · supervisor state machine</dd></div>
+    <div><dt>Build &amp; flash</dt><dd>CMake project, flash target</dd></div>
+    <div><dt>Plant on the PC</dt><dd>Simulink model + Python harness</dd></div>
+    <div><dt>Pack modelled</dt><dd>2 × 14S, 48 V class</dd></div>
+    <div><dt>Origin</dt><dd><a href="bms.html">Stateflow supervisor</a></dd></div>
+    <div><dt>My role</dt><dd>Launched &amp; leads the phase</dd></div>
+    <div><dt>Status</dt><dd>In progress</dd></div>
+  </dl>
+</div>
+
+<section id="arch" style="border-top:1px solid var(--line)"><div class="wrap stack">
+  <div class="sec-head" style="margin-bottom:8px"><p class="eyebrow">01 · Architecture</p><h2 data-fr="La boucle HIL">The HIL loop</h2>
+  <p class="lead" data-fr="Le microcontrôleur ne sait pas qu'il parle à un PC : il reçoit des tensions, un courant et des températures, et répond par des commandes de contacteurs, d'équilibrage et des défauts.">The microcontroller doesn't know it is talking to a PC. It receives cell voltages, current and temperatures, and answers with contactor, balancing and fault decisions, exactly as it would on a real pack.</p></div>
+  <div class="bench"><div class="bench-h"><b>Bench data flow</b><span>simplified</span></div>
+    <div class="bench-b scroll-x"><svg id="hilsvg" class="chart" viewBox="0 0 900 330" style="min-width:680px" aria-label="HIL bench architecture"></svg></div>
+    <div class="bench-f" data-fr="Aucune donnée client : architecture générique du PoC interne.">Generic architecture of the internal PoC. No customer data.</div></div>
+</div></section>
+
+<section id="bench"><div class="wrap stack">
+  <div class="sec-head" style="margin-bottom:8px"><p class="eyebrow">02 · Live bench · illustrative</p><h2 data-fr="Essayez le banc : demandez du courant, injectez des défauts">Try the bench: request current, inject faults</h2>
+  <p class="lead" data-fr="Reproduction dans le navigateur : un modèle de pack simple joue le PC, une machine d'états à 10 ms joue le firmware. Seuils identiques à ceux du modèle BMS.">A browser re-creation. A simple pack model plays the PC side, and a 10 ms state machine plays the firmware. Thresholds match the ones in the published BMS model; values are illustrative.</p></div>
+
+  <div class="bench"><div class="bench-b stack" style="gap:14px">
+    <div class="ctlrow">
+      <span class="seg" role="group" aria-label="Key"><button type="button" id="keyon" aria-pressed="false">Key ON</button><button type="button" id="keyoff" aria-pressed="true">Key OFF</button></span>
+      <label for="ireq">Current request <b id="ireqv" style="color:var(--ink);min-width:70px">0 A</b><input type="range" id="ireq" min="-150" max="300" step="5" value="0"></label>
+      <button class="iconbtn" type="button" id="reset">Reset faults</button>
+    </div>
+    <div><span class="mlabel" style="font:600 .66rem var(--f-mono);letter-spacing:.14em;color:var(--muted)">INJECT FROM THE PC SIDE</span>
+      <div class="flt" style="margin-top:8px" id="flt">
+        <button type="button" data-f="ov">Cell over-voltage</button><button type="button" data-f="uv">Cell under-voltage</button><button type="button" data-f="ot">Over-temperature</button><button type="button" data-f="oc">Over-current</button><button type="button" data-f="pre">Precharge blocked</button><button type="button" data-f="com">Host link lost</button><button type="button" data-f="imb">Cell imbalance</button>
+      </div></div>
+    <div class="statebox">
+      <div><small>Firmware state</small><b id="st">—</b></div>
+      <div><small>Contactors</small><b id="kc">—</b></div>
+      <div><small>Pack / link</small><b id="vb">—</b></div>
+      <div><small>Active fault</small><b id="fa">—</b></div>
+    </div>
+  </div></div>
+
+  <div class="hil-grid">
+    <div class="stack">
+      <div class="bench"><div class="bench-h"><span><span class="dot-live"></span><b>2 × 14 cells</b></span><span id="balinfo">balancing off</span></div><div class="bench-b"><canvas class="hc" id="cells" height="170"></canvas></div></div>
+      <div class="bench"><div class="bench-h"><b>Scope</b><span>V<sub>link</sub> · I<sub>pack</sub> · last 20 s</span></div><div class="bench-b"><canvas class="hc" id="scope" height="190"></canvas><div class="legend"><span style="color:var(--hv)">■ V_link</span> <span style="color:var(--sig)">■ I_pack</span> <span>state strip below</span></div></div></div>
+    </div>
+    <div class="stack">
+      <div class="bench"><div class="bench-h"><b>Host ⇄ MCU traffic</b><span id="rate">—</span></div><div class="bench-b"><pre class="log" id="log"></pre></div>
+        <div class="bench-f"><span style="color:var(--sig)">PC→MCU</span> sensor frames · <span style="color:var(--hv)">MCU→PC</span> decisions</div></div>
+      <div class="note" data-fr="Pourquoi un HIL : le même code C qui tournera sur la vraie batterie est testé dans des cas dangereux (surtension, perte de communication) sans aucun risque.">Why HIL: the same C code that will run on the real pack is pushed into dangerous cases (over-voltage, lost communication, blocked precharge) with zero risk to hardware or people.</div>
+    </div>
+  </div>
+</div></section>
+
+<section id="tests"><div class="wrap stack">
+  <div class="sec-head" style="margin-bottom:8px"><p class="eyebrow">03 · Automated sequence</p><h2 data-fr="Une séquence de tests rejouée sur le firmware">A test sequence replayed on the firmware</h2>
+  <p class="lead" data-fr="Le PC enchaîne les cas, mesure la réaction du firmware et rend un verdict. Ici sur le banc simulé.">The PC chains the cases, timestamps the firmware's reaction and gives a verdict. Run it here on the simulated bench.</p></div>
+  <div class="bench"><div class="bench-h"><button class="iconbtn" type="button" id="runseq">▶ Run sequence</button><span id="seqst">idle</span></div>
+    <div class="bench-b scroll-x"><table class="verdicts" id="seqtab">
+      <thead><tr><th>#</th><th>Case</th><th>Expected firmware reaction</th><th>Measured</th><th>Verdict</th></tr></thead><tbody></tbody></table></div>
+    <div class="bench-f" data-fr="Les temps mesurés viennent du banc simulé dans cette page.">Measured times come from the simulated bench on this page (10 ms firmware step, 0.5 s / 50 ms debounces).</div></div>
+</div></section>
+
+<section id="flow"><div class="wrap stack">
+  <div class="sec-head" style="margin-bottom:8px"><p class="eyebrow">04 · Workflow</p><h2 data-fr="Du modèle à la carte">From model to board</h2></div>
+  <div class="vflow">
+    <div><b>01 · SPEC</b><h4>Requirements</h4><p>Technical specification co-written for the PoC: thresholds, states, timings.</p></div>
+    <div><b>02 · MIL</b><h4>Simulink model</h4><p>Stateflow supervisor, EKF SOC, SOP, dashboard and JSON test scenarios.</p></div>
+    <div><b>03 · CODE</b><h4>C firmware</h4><p>Supervisor ported to C for the PIC target, built and flashed with CMake.</p></div>
+    <div><b>04 · HIL</b><h4>Bench</h4><p>Simulink and Python drive the MCU inputs and log its outputs.</p></div>
+    <div><b>05 · NEXT</b><h4>Real pack</h4><p>Same firmware, real sensing and contactors.</p></div>
+  </div>
+  <div class="grid3">
+    <div class="note" data-fr="J'ai lancé cette phase et je la pilote avec l'équipe interne.">I launched this phase and lead it with the internal team, after presenting the modelling results to my manager.</div>
+    <div class="note" data-fr="J'ai aussi piloté la partie IA du projet avec des stagiaires PFA.">Earlier in the project I also led the AI work package with engineering interns.</div>
+    <div class="note" data-fr="Le projet est passé en cours de route du LiFePO4 au NMC : les seuils sont des paramètres, pas du code.">The cell chemistry changed mid-project (LiFePO4 → NMC), so every threshold is a parameter, not a constant in the code.</div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap"><a class="crumb" href="../index.html">← Saad Mahfoudi</a><span class="mono" data-fr="PoC interne : valeurs illustratives, pas de données client">Internal PoC: illustrative values, no customer data</span></div></footer>
+
+<script src="../assets/js/site.js"></script>
+<script src="../assets/js/page-bms-hil.js"></script>
+</body>
+</html>

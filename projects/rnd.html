@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>R&amp;D 2026 · Saad Mahfoudi</title>
+<meta name="description" content="2026 R&D work: DC-link capacitor estimator, six-step with current control, reinforcement-learning current-loop tuning, sensorless IPMSM, an IPMSM validation platform and an on-board charger lab.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<style>
+.rd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:22px;align-items:start}
+@media (max-width:960px){.rd{grid-template-columns:1fr}}
+.rd ul{margin:10px 0 0 18px;color:var(--muted)}.rd li{margin:4px 0}
+.stat{display:inline-block;font:600 .64rem var(--f-mono);letter-spacing:.12em;padding:4px 8px;border-radius:4px;border:1px solid var(--line2);color:var(--muted);margin-left:8px;vertical-align:middle}
+.stat.live{border-color:var(--ok);color:var(--ok)}.stat.wip{border-color:var(--warn);color:var(--warn)}
+section.rds{border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../index.html"><i>SM</i><span>Saad Mahfoudi</span></a>
+  <nav class="nav" aria-label="Sections"><a href="#dclink">DC-link</a><a href="#sscc">SSCC</a><a href="#rl">RL tuning</a><a href="#sensorless">Sensorless</a><a href="#platform">Platform</a><a href="#obc">OBC</a></nav>
+  <div class="tools"><button class="iconbtn" type="button" data-fr-toggle aria-pressed="true" title="Show French translation on hover">FR</button><button class="iconbtn" type="button" data-theme-toggle>☀ Light</button></div>
+</div></header>
+
+<main>
+<div class="wrap p-hero">
+  <a class="crumb" href="../index.html#projects">← all work</a>
+  <p class="eyebrow" style="margin-top:22px" data-fr="R&D 2026 · commande moteur, IA, électronique de puissance">R&amp;D 2026 · motor control, AI, power electronics</p>
+  <h1 style="margin-top:12px;font-size:clamp(2rem,4.6vw,3.3rem)" data-fr="Ce que j'ai construit cette année">What I built this year</h1>
+  <p class="lead" style="margin-top:14px" data-fr="Projets personnels et méthodes de travail. Les sujets liés à mon poste sont décrits au niveau méthode, sans données client.">Personal projects and engineering methods. Topics close to my day job are shown at method level only: generic models, no customer data, no internal file or vehicle names.</p>
+</div>
+
+<section class="rds" id="dclink"><div class="wrap rd">
+  <div><p class="eyebrow">01 · Product · personal</p><h2 data-fr="Estimateur de condensateur DC-link">DC-Link Capacitor Estimator <span class="stat wip">v1.0 · IN PROGRESS</span></h2>
+    <p class="lead" style="margin-top:10px">A sizing engine for the DC-link capacitor of a two-level three-phase inverter, built as a product: Python web app plus a MATLAB app.</p>
+    <ul><li>SPWM, SVPWM, overmodulation and six-step; optional dead time</li><li>Operating points typed in or imported from Excel / CSV</li><li>Bus network built from tables: battery, harness, auxiliary loads, one or two motors, generator for hybrids</li><li>Spec as a limit curve over frequency, green / red verdict per harmonic</li><li>Capacitor library across manufacturers; PDF and Excel reports</li><li>Live mode: run a simulation, switch modulation, watch signals and FFT</li><li>Estimation logic grounded in textbook power electronics and checked by an independent review</li></ul></div>
+  <div class="bench"><div class="bench-h"><b>Engine flow</b><span>v0.6 → v1.0</span></div><div class="bench-b scroll-x"><svg class="chart rdflow" data-flow="Operating points|Excel / manual;Modulation|SPWM · SVPWM · 6-step;Ripple current|per harmonic;Bus network|L · R · C · ESR;V_bus spectrum|vs limit curve;C selection|library · PASS/FAIL" viewBox="0 0 640 260" style="min-width:520px"></svg></div>
+    <div class="bench-f"><a href="hv-validation.html#cap">See the sizing method in the HV lab →</a></div></div>
+</div></section>
+
+<section class="rds" id="sscc"><div class="wrap rd">
+  <div><p class="eyebrow">02 · Motor control</p><h2 data-fr="Six-step avec contrôle du courant (SSCC)">Six-step with current control (SSCC) <span class="stat wip">IN PROGRESS</span></h2>
+    <p class="lead" style="margin-top:10px">The next step after my <a href="six-step.html">Kwon–Kim–Sul implementation</a>: keep six-step switching for maximum voltage while still controlling the phase current.</p>
+    <ul><li>Six-step added as its own control + modulator branch, no change to the existing SVPWM / SPWM path</li><li>Entry from the modulation-strategy block above a modulation-index threshold</li><li>Lookup table indexed by speed, with a speed-correction term</li><li>Adapts on its own when the DC-bus voltage sags: no hand re-calibration of the battery voltage</li><li>Supported a colleague's Python AI calibration of the same control</li></ul></div>
+  <div class="bench"><div class="bench-h"><b>Control branch</b><span>simplified</span></div><div class="bench-b scroll-x"><svg class="chart rdflow" data-flow="Torque / speed|request;Strategy|M &gt; threshold;Current ref|d/q;Speed-indexed LUT|+ correction;V_dc adaptation|sag-proof;Six-step switching|6 states" viewBox="0 0 640 260" style="min-width:520px"></svg></div></div>
+</div></section>
+
+<section class="rds" id="rl"><div class="wrap rd">
+  <div><p class="eyebrow">03 · AI for control</p><h2 data-fr="Réglage des PI de courant par apprentissage par renforcement">Reinforcement-learning current-loop tuning <span class="stat live">TRAINED · ITERATING</span></h2>
+    <p class="lead" style="margin-top:10px">A Soft Actor-Critic agent that schedules the d/q PI gains of a PMSM current loop in Simulink, driven by motor maps.</p>
+    <ul><li>Objective: zero steady-state current error and minimum settling time</li><li>Normalised inputs, so a new motor map needs no retraining</li><li>Retrain only when the objective, the operating region (overmodulation, six-step) or the motor type changes</li><li>Parameter randomisation during training for robustness to plant changes</li></ul></div>
+  <div class="bench"><div class="bench-h"><b>Training loop</b><span>SAC</span></div><div class="bench-b scroll-x"><svg class="chart rdflow" data-flow="Motor maps|.mat;PMSM plant|Simulink;Observations|i_d,q error · speed;SAC agent|actor · critics;PI gains|Kp, Ki d/q;Reward|error · settling" viewBox="0 0 640 260" style="min-width:520px"></svg></div></div>
+</div></section>
+
+<section class="rds" id="sensorless"><div class="wrap rd">
+  <div><p class="eyebrow">04 · Motor control</p><h2 data-fr="IPMSM sans capteur : observateur hybride">Sensorless IPMSM: hybrid observer <span class="stat live">PACKAGE V2.2.5</span></h2>
+    <p class="lead" style="margin-top:10px">Position and speed without an encoder, across the whole speed range.</p>
+    <ul><li>High-frequency injection at low speed, back-EMF observer + PLL at medium and high speed</li><li>Blending between the two, plus an AI supervisor (SAC branch)</li><li>13 functional blocks traced to a requirements and functional-architecture file</li><li>Versioned model package</li></ul></div>
+  <div class="bench"><div class="bench-h"><b>Estimator</b><span>by speed range</span></div><div class="bench-b scroll-x"><svg class="chart rdflow" data-flow="Currents|i_abc;HFI|low speed;Observer + PLL|mid/high speed;Blending|hysteresis;AI supervisor|SAC;θ̂ · ω̂|to FOC" viewBox="0 0 640 260" style="min-width:520px"></svg></div></div>
+</div></section>
+
+<section class="rds" id="platform"><div class="wrap rd">
+  <div><p class="eyebrow">05 · Tooling</p><h2 data-fr="Plateforme de validation IPMSM">IPMSM validation platform <span class="stat live">V3.0.1</span></h2>
+    <p class="lead" style="margin-top:10px">A MATLAB dashboard (HTML UI inside MATLAB) that runs my IPMSM Simulink models on the same scenarios and grades them side by side.</p>
+    <ul><li>Same test cases for every model version, including the RL-tuned one</li><li>Automatic grading, logged signals, comparison views</li><li>Overview evolving into an animated motor digital twin</li></ul></div>
+  <div class="bench"><div class="bench-h"><b>Grading chain</b></div><div class="bench-b scroll-x"><svg class="chart rdflow" data-flow="Model versions|V1 · V2 · RL;Scenarios|torque · speed;Simulink runs|batch;Logged signals|i · T · ω;Scores|tracking · ripple;Dashboard|compare" viewBox="0 0 640 260" style="min-width:520px"></svg></div></div>
+</div></section>
+
+<section class="rds" id="hvmethods"><div class="wrap rd">
+  <div><p class="eyebrow">06 · HV methods · day job, generic</p><h2 data-fr="Méthodes HV">HV network methods <span class="stat">METHOD LEVEL</span></h2>
+    <ul><li>DC-link capacitor optimisation from AC (frequency-domain) analysis, sized end-of-life</li><li>DC-bus quality tests and frequency-domain design of the HV network</li><li>Harness resonance study: an artificial network tuned to the harness resonance, checked against the inverter's 6th harmonic in overmodulation</li><li>HV architecture schematics rebuilt from LTspice into Simulink / Simscape</li><li>MATLAB automation of LTspice + Excel batch runs over torque / speed grids</li></ul></div>
+  <div class="bench"><div class="bench-h"><b>Study chain</b></div><div class="bench-b scroll-x"><svg class="chart rdflow" data-flow="Architecture|LTspice → Simscape;Harness|L · R · resonance;Inverter|harmonics · OVM;AC analysis|impedance;Capacitor|EOL sizing;Verdict|action plan" viewBox="0 0 640 260" style="min-width:520px"></svg></div>
+    <div class="bench-f"><a href="hv-validation.html">Interactive HV lab →</a></div></div>
+</div></section>
+
+<section class="rds" id="obc"><div class="wrap rd">
+  <div><p class="eyebrow">07 · Power electronics · personal</p><h2 data-fr="Labo numérique OBC">EV on-board charger digital lab <span class="stat wip">IN PROGRESS</span></h2>
+    <p class="lead" style="margin-top:10px">A 7.4 kW single-phase on-board charger: totem-pole PFC followed by a full-bridge LLC, charging a 250–420 V battery in CC / CV.</p>
+    <ul><li>Topology comparison: boost, interleaved, bridgeless, Vienna, AFE / LLC, CLLC, DAB, PSFB</li><li>Visual demonstrator: animated schematics, scope, faults, automatic tests</li><li>Target: Simulink / Simscape model</li></ul></div>
+  <div class="bench"><div class="bench-h"><b>Power stage</b></div><div class="bench-b scroll-x"><svg class="chart rdflow" data-flow="Grid|230 Vac;Totem-pole PFC|PF ≈ 1;DC link|~400 V;Full-bridge LLC|isolation;Battery|250–420 V;CC / CV|charge control" viewBox="0 0 640 260" style="min-width:520px"></svg></div></div>
+</div></section>
+</main>
+
+<footer><div class="wrap"><a class="crumb" href="../index.html">← Saad Mahfoudi</a><span class="mono" data-fr="Méthodes et projets personnels, pas de données client">Methods and personal projects · no customer data</span></div></footer>
+
+<script src="../assets/js/site.js"></script>
+<script>
+(function(){
+  const NS='http://www.w3.org/2000/svg',css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  function draw(){document.querySelectorAll('svg.rdflow').forEach(s=>{
+    s.innerHTML='';const items=s.dataset.flow.split(';').map(x=>x.split('|'));const el=(t,a)=>{const n=document.createElementNS(NS,t);for(const k in a)n.setAttribute(k,a[k]);s.appendChild(n);return n};
+    const cols=3,bw=180,bh=64,gx=30,gy=56,x0=10,y0=30;
+    items.forEach((it,i)=>{const r=Math.floor(i/cols),c=r%2?cols-1-i%cols:i%cols,x=x0+c*(bw+gx),y=y0+r*(bh+gy),last=i===items.length-1;
+      el('rect',{x,y,width:bw,height:bh,rx:6,fill:css(last?'--hv-soft':i===0?'--surface':'--sig-soft'),stroke:css(last?'--hv':i===0?'--line2':'--sig'),'stroke-width':1.3});
+      const t1=el('text',{x:x+bw/2,y:y+28,'text-anchor':'middle',style:`font:700 12px ${css('--f-mono')};fill:${css('--ink')}`});t1.textContent=it[0];
+      const t2=el('text',{x:x+bw/2,y:y+46,'text-anchor':'middle',style:`font:500 10.5px ${css('--f-mono')};fill:${css('--muted')}`});t2.textContent=it[1]||'';
+      if(i<items.length-1){const r2=Math.floor((i+1)/cols);let d;
+        if(r2===r){const dir=r%2?-1:1;d=dir>0?`M${x+bw} ${y+bh/2} H${x+bw+gx}`:`M${x} ${y+bh/2} H${x-gx}`}
+        else d=`M${x+bw/2} ${y+bh} V${y+bh+gy}`;
+        el('path',{d,fill:'none',stroke:css('--hv'),'stroke-width':1.6,'stroke-dasharray':'4 5',class:'flowx'});}
+    });});}
+  draw();document.addEventListener('themechange',draw);
+})();
+</script>
+</body>
+</html>

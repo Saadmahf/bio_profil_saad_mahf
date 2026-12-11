@@ -12,6 +12,8 @@ projects/thermal.html          Heat exchanger: nonlinear model, state feedback, 
 projects/power-lab.html        buck, rectifier, VSI, BMS PCB, IPMSM FOC (Simulink), ADAS
 projects/bms.html              BMS supervisor (Stateflow chart + logged run replay)
 projects/six-step.html         Six-step PMSM Simulink results (Kwon, Kim & Sul)
+projects/bms-hil.html          L.06 BMS hardware-in-the-loop bench: PIC firmware, PC plant, fault injection, automated tests
+projects/rnd.html              R&D 2026: DC-link estimator, SSCC, RL tuning, sensorless IPMSM, validation platform, OBC
 assets/js/lab/core.js          physics: IPMSM, MTPA/flux weakening, modulators, waveform synthesis, DC link, FFT
 assets/js/lab/sim.js           powertrain + battery + BMS + VCU + drive cycles
 assets/js/lab/ui.js            Scope, Spectrum, Arch (interactive diagrams), Car, Motor, Roll
@@ -19,6 +21,7 @@ assets/js/lab/mod.js           SPWM / SVPWM / six-step visualisers
 assets/js/lab/can.js           CAN / CAN FD frame encoder
 assets/js/lab/rig.js           shared manual/automatic control panel
 assets/js/lab/page-*.js        page scripts
+assets/js/page-bms-hil.js      HIL bench simulation (plant + 10 ms firmware state machine)
 assets/data/                   data exported from the MATLAB projects and the thermal gains
 ```
 
