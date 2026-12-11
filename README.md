@@ -1,6 +1,6 @@
 # Saad Mahfoudi: EV engineering lab and portfolio
 
-A static site for GitHub Pages: no build step and no backend. Every simulation runs in the browser.
+A static site for GitHub Pages: no backend. Only the 3D inspector has a build step; its built bundle is committed, so Pages serves it as is. Every simulation runs in the browser.
 
 ```
 index.html                     home: mini twin, career architectures, labs hub, vehicle map, skills, contact
@@ -14,7 +14,9 @@ projects/bms.html              BMS supervisor (Stateflow chart + logged run repl
 projects/six-step.html         Six-step PMSM Simulink results (Kwon, Kim & Sul)
 projects/bms-hil.html          L.06 BMS hardware-in-the-loop bench: PIC firmware, PC plant, fault injection, automated tests
 projects/rnd.html              R&D 2026: DC-link estimator, SSCC, RL tuning, sensorless IPMSM, validation platform, OBC
-assets/js/hero3d.js            hero: transparent 3D x-ray EV (three.js r149, vendored in assets/js/vendor)
+src/inspector/*.js             hero: EV-ARCH / REV 4 · 3D interactive inspector (three.js scene, sim, scope/FFT, UI)
+assets/js/inspector.bundle.js  built bundle of src/inspector + three.js (npm i && npm run build:inspector)
+assets/css/inspector.css       inspector styles (always-dark instrument panel)
 assets/js/lab/core.js          physics: IPMSM, MTPA/flux weakening, modulators, waveform synthesis, DC link, FFT
 assets/js/lab/sim.js           powertrain + battery + BMS + VCU + drive cycles
 assets/js/lab/ui.js            Scope, Spectrum, Arch (interactive diagrams), Car, Motor, Roll

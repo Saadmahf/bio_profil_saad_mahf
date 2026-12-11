@@ -29,7 +29,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /* ================= hero: EV architecture composition ================= */
+  // Legacy 2D hero (kept as fallback; the hero now hosts the 3D inspector)
   const H = $('#evcomp');
+  if (H) {
   function hero() {
     H.innerHTML = '';
     const s = el('svg', { viewBox: '0 0 700 470', class: 'evcomp', role: 'img', 'aria-label': 'Electric vehicle: battery, BMS, inverter, motor and control network' }, H);
@@ -74,9 +76,8 @@ document.addEventListener('DOMContentLoaded', () => {
     el('path', { d: d2, fill: 'none', stroke: HV, 'stroke-width': 1, opacity: .35 }, wave); el('path', { d: d1, fill: 'none', stroke: SG, 'stroke-width': 1.6 }, wave);
     txt(el('g',{class:'lbl'},s), 36, 424, 'CH1 i_a · CH2 v_an', 'font:500 9px ' + css('--f-mono') + ';fill:' + M);
   }
-  let H3 = null; try { H3 = window.Hero3D ? window.Hero3D(H) : null; } catch (e) { H3 = null; }
-  if (H3) U.loop(H, dt => H3.frame(dt));
-  else {
+  const H3 = null;
+  {
     hero(); U.onTheme(hero);
     let osx = 0; U.loop(H, dt => { osx = (osx + dt * 70) % 640; const w = H.querySelector('.oscw'); if (w) w.setAttribute('transform', `translate(${-osx} 0)`); const r = H.querySelector('.rot'); if (r) r.setAttribute('transform', `rotate(${(performance.now() / 8) % 360} 520 300)`); });
   }
@@ -85,6 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const off = () => { if (H3) return H3.focus(null); const svg = H.querySelector('svg'); svg.classList.remove('focus'); svg.querySelectorAll('.comp').forEach(c => c.classList.remove('on')); };
     b.addEventListener('mouseenter', on); b.addEventListener('focus', on); b.addEventListener('mouseleave', off); b.addEventListener('blur', off);
   });
+  }
 
   /* ================= about: process stepping, radar, DNA ================= */
   const steps = $$('#process .st'); let ps = 0;

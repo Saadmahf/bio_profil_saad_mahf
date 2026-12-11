@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="stylesheet" href="assets/css/home.css">
+<link rel="stylesheet" href="assets/css/inspector.css">
 <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 </head>
 <body class="home">
@@ -32,29 +33,85 @@
 
 <main id="top">
 <!-- ============ HERO ============ -->
-<section class="hero2 gridbg" id="intro"><div class="wrap g12">
-  <div class="c6">
+<section class="hero2 gridbg" id="intro"><div class="wrap">
+  <div class="g12 hero-top">
+  <div class="c7">
     <div class="kicker"><span class="mlabel"><b>●</b> Portfolio 2026</span><span class="mlabel">Casablanca · 33.57°N 7.59°W</span><span class="mlabel">Capgemini Engineering × Stellantis</span></div>
     <h1>Saad<br><em>Mahfoudi</em></h1>
     <p class="role" data-fr="Ingénieur systèmes électriques et embarqués">Electrical &amp; Embedded Systems Engineer</p>
     <p class="domains">Automotive · EV Powertrain · Embedded Systems · Control · Validation</p>
+  </div>
+  <div class="c5">
     <p class="statement" data-fr="Je conçois, valide et analyse des systèmes électriques et embarqués : groupe motopropulseur automobile, architectures haute tension, commande et communication embarquée.">I design, validate and analyse <b>electrical and embedded systems</b>, with a focus on automotive powertrain, high-voltage architectures, control and embedded communication.</p>
     <div class="cta2">
       <a class="btn2 pri" href="#projects">Explore my engineering work <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h10M8 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
       <a class="btn2" href="#career">View career</a>
     </div>
-    <div class="meta" id="meta" aria-label="Engineering domains">
-      <button type="button" data-k="bat inv mot"><small>T.01</small><b>EV Powertrain</b></button>
-      <button type="button" data-k="bat dcdc inv"><small>T.02</small><b>HV Validation</b></button>
-      <button type="button" data-k="bms bat"><small>T.03</small><b>BMS</b></button>
-      <button type="button" data-k="mot inv"><small>T.04</small><b>IPMSM Control</b></button>
-      <button type="button" data-k="vcu bms"><small>T.05</small><b>Embedded C</b></button>
-      <button type="button" data-k="vcu can"><small>T.06</small><b>CAN / CAN-FD</b></button>
-      <button type="button" data-k="inv vcu mot"><small>T.07</small><b>Control Systems</b></button>
-      <button type="button" data-k="bat bms dcdc inv mot vcu can"><small>T.08</small><b>MATLAB / Simulink</b></button>
-    </div>
   </div>
-  <div class="c6"><div id="evcomp" aria-label="Electric vehicle architecture"></div></div>
+  </div>
+
+  <!-- ============ SYS · EV-ARCH / REV 4 · 3D // INTERACTIVE INSPECTOR ============ -->
+  <div class="insp" id="inspector" aria-label="Interactive EV architecture inspector">
+    <i class="ic tl"></i><i class="ic tr"></i><i class="ic bl"></i><i class="ic br"></i>
+    <header class="insp-bar">
+      <span class="insp-title"><b>SYS · EV-ARCH / REV 4 · 3D</b><span> // INTERACTIVE INSPECTOR</span></span>
+      <span class="insp-seg" role="group" aria-label="Energy flow"><button type="button" data-mode="DRIVE" aria-pressed="true">Drive</button><button type="button" data-mode="REGEN" aria-pressed="false">Regen</button><button type="button" data-mode="CHARGE" aria-pressed="false">Charge</button></span>
+      <span class="insp-live"><i></i>SYSTEM: LIVE · REV 4.2</span>
+    </header>
+    <div class="insp-grid" role="group" aria-label="Engineering domains">
+        <button type="button" class="insp-card" data-t="T01" aria-pressed="false"><small>T.01</small><b>EV Powertrain</b><em class="st"></em><span class="sel">SELECTED</span></button>
+        <button type="button" class="insp-card" data-t="T02" aria-pressed="false"><small>T.02</small><b>HV Validation</b><em class="st"></em><span class="sel">SELECTED</span></button>
+        <button type="button" class="insp-card" data-t="T03" aria-pressed="false"><small>T.03</small><b>BMS</b><em class="st"></em><span class="sel">SELECTED</span></button>
+        <button type="button" class="insp-card" data-t="T04" aria-pressed="false"><small>T.04</small><b>IPMSM Control</b><em class="st"></em><span class="sel">SELECTED</span></button>
+        <button type="button" class="insp-card" data-t="T05" aria-pressed="false"><small>T.05</small><b>Embedded C</b><em class="st"></em><span class="sel">SELECTED</span></button>
+        <button type="button" class="insp-card" data-t="T06" aria-pressed="false"><small>T.06</small><b>CAN / CAN-FD</b><em class="st"></em><span class="sel">SELECTED</span></button>
+        <button type="button" class="insp-card" data-t="T07" aria-pressed="false"><small>T.07</small><b>Control Systems</b><em class="st"></em><span class="sel">SELECTED</span></button>
+        <button type="button" class="insp-card" data-t="T08" aria-pressed="false"><small>T.08</small><b>MATLAB / Simulink</b><em class="st"></em><span class="sel">SELECTED</span></button>
+    </div>
+    <div class="insp-main">
+      <div class="insp-view" id="inspView">
+        <div class="insp-tools" role="toolbar" aria-label="3D view tools">
+          <span class="tg"><button type="button" data-tool="orbit" aria-pressed="true">Orbit</button><button type="button" data-tool="pan" aria-pressed="false">Pan</button><button type="button" data-tool="zoom" aria-pressed="false">Zoom</button></span>
+          <span class="tg"><button type="button" data-view="iso">Isometric</button><button type="button" data-view="top">Top</button></span>
+          <span class="tg"><button type="button" data-tog="explode" aria-pressed="false">Exploded view</button><button type="button" data-tog="xray" aria-pressed="true">X-Ray</button><button type="button" data-tog="wire" aria-pressed="true">Wireframe</button></span>
+          <span class="tg"><button type="button" data-tog="auto" aria-pressed="true">Auto</button><button type="button" data-act="reset">Reset view</button></span>
+        </div>
+        <canvas id="inspCanvas" aria-label="3D electric vehicle: battery, BMS, VCU, CAN, inverter and motor. Drag to rotate, scroll to zoom."></canvas>
+        <div class="insp-labels" id="inspLabels"></div>
+        <span class="insp-ax" id="axX">X</span><span class="insp-ax" id="axY">Y</span><span class="insp-ax" id="axZ">Z</span>
+        <div class="insp-tip" id="inspTip" hidden role="tooltip"></div>
+        <div class="insp-scale"><i></i>1 : 25 <span>· <b id="inspModeOut">DISCHARGE · MOTORING</b></span></div>
+        <div class="insp-hint">Drag to rotate · scroll to zoom · right-drag to pan · hover a part</div>
+        <p class="insp-nowebgl">3D view needs WebGL. The rest of the portfolio works without it.</p>
+      </div>
+      <aside class="insp-tele" aria-live="off">
+        <div class="tele-h" id="teleHead">LIVE TELEMETRY</div>
+        <div id="teleRows"></div>
+        <svg id="teleSchem" viewBox="0 0 280 150" aria-label="Architecture schematic">
+          <path class="hvl" d="M46 104H234"/><path class="hvl" d="M234 104V58"/><path class="canl" d="M46 40H234M140 40V24"/>
+          <g data-n="bat"><rect x="14" y="92" width="64" height="24"/><text x="46" y="108">BAT</text></g>
+          <g data-n="bms"><rect x="14" y="28" width="64" height="24"/><text x="46" y="44">BMS</text></g>
+          <g data-n="can"><rect x="112" y="10" width="56" height="20"/><text x="140" y="24">CAN</text></g>
+          <g data-n="vcu"><rect x="112" y="52" width="56" height="22"/><text x="140" y="67">VCU</text></g>
+          <path class="canl" d="M140 30V52"/>
+          <g data-n="pim"><rect x="202" y="28" width="64" height="24"/><text x="234" y="44">PIM</text></g>
+          <g data-n="mot"><circle cx="234" cy="104" r="16"/><text x="234" y="108">M</text></g>
+          <text class="cap" x="14" y="140">HV ── orange · CAN ── violet</text>
+        </svg>
+      </aside>
+    </div>
+    <div class="insp-bot">
+      <div class="insp-scope">
+        <div class="sc-h"><span><b class="c1">CH1</b> i_a (Phase A Current) · <b class="c2">CH2</b> v_an (Phase Voltage) · <b class="c3">BUS</b> CAN-FD (500 kbps / 5 Mbps)</span></div>
+        <canvas id="inspScope"></canvas>
+      </div>
+      <div class="insp-fft">
+        <div class="sc-h"><span>FFT FREQUENCY SPECTRUM · v_an</span><b id="inspThd">THD —</b></div>
+        <canvas id="inspFft"></canvas>
+      </div>
+    </div>
+    <footer class="insp-foot"><span>Illustrative 140 kW-class EV · no OEM data</span><span>three.js · real-time</span></footer>
+  </div>
 </div></section>
 
 <!-- ============ 01 ABOUT ============ -->
@@ -271,8 +328,7 @@
 <script src="assets/data/sixstep.js"></script>
 <script src="assets/data/bms.js"></script>
 <script src="assets/data/thtraj.js"></script>
-<script src="assets/js/vendor/three.min.js"></script>
-<script src="assets/js/hero3d.js"></script>
+<script src="assets/js/inspector.bundle.js" defer></script>
 <script src="assets/js/lab/page-home.js"></script>
 </body>
 </html>
