@@ -14,6 +14,7 @@ projects/bms.html              BMS supervisor (Stateflow chart + logged run repl
 projects/six-step.html         Six-step PMSM Simulink results (Kwon, Kim & Sul)
 projects/bms-hil.html          L.06 BMS hardware-in-the-loop bench: PIC firmware, PC plant, fault injection, automated tests
 projects/rnd.html              R&D 2026: DC-link estimator, SSCC, RL tuning, sensorless IPMSM, validation platform, OBC
+assets/js/hero3d.js            hero: transparent 3D x-ray EV (three.js r149, vendored in assets/js/vendor)
 assets/js/lab/core.js          physics: IPMSM, MTPA/flux weakening, modulators, waveform synthesis, DC link, FFT
 assets/js/lab/sim.js           powertrain + battery + BMS + VCU + drive cycles
 assets/js/lab/ui.js            Scope, Spectrum, Arch (interactive diagrams), Car, Motor, Roll
