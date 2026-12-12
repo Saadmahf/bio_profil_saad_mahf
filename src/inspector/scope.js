@@ -50,7 +50,7 @@ export function createScope(scopeCanvas, fftCanvas, readout) {
     grid(sctx, X0, 6, Wd, h - 12, 10, 8);
     sctx.font = '600 10px JetBrains Mono, monospace'; sctx.textAlign = 'right';
     const cycles = 2.5;                                    // fundamental periods across the screen
-    const run = s.mode !== 'CHARGE';
+    const run = s.mode === 'DRIVE' || s.mode === 'REGEN';
     phase += dt * Math.min(6, .6 + s.fe / 120) * (run ? 1 : 0);
     const iAmp = run ? Math.min(1, Math.hypot(s.id, s.iq) / 450) : 0, sign = s.mode === 'REGEN' ? -1 : 1;
     // CH1 i_a
@@ -101,7 +101,7 @@ export function createScope(scopeCanvas, fftCanvas, readout) {
     }
     fctx.globalAlpha = 1; fctx.fillStyle = COL.text; fctx.font = '500 9px JetBrains Mono, monospace'; fctx.textAlign = 'center';
     [1, 8, 16, 24, 32, 40, 48, 56, 64].forEach(k => fctx.fillText(k === 1 ? 'f₁' : String(k), fx0 + (k - .5) * bwf, f.h - 14));
-    fctx.textAlign = 'left'; fctx.fillText('harmonic order · ' + (run ? (s.fe).toFixed(0) + ' Hz fundamental' : 'inverter idle'), fx0, f.h - 2);
+    fctx.textAlign = 'left'; fctx.fillText('harmonic order · ' + (run ? (s.fe).toFixed(0) + ' Hz fundamental' : 'inverter idle · ' + s.mode.toLowerCase()), fx0, f.h - 2);
     fctx.textAlign = 'right'; fctx.fillText('0 dB', fx0 - 4, fy0 + 7); fctx.fillText('-60', fx0 - 4, fy0 + fh);
   }
   return { draw };

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 fill=%22%23ff6a1a%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-size=%2214%22 font-family=%22monospace%22 text-anchor=%22middle%22 fill=%22%230b0e14%22%3ESM%3C/text%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Saad Mahfoudi · Electrical &amp; Embedded Systems Engineer</title>
 <meta name="description" content="Saad Mahfoudi — Electrical & Embedded Systems Engineer. Automotive, EV powertrain, HV validation, BMS, motor control, CAN/CAN-FD. Career, projects, interactive engineering lab and results.">
@@ -50,71 +51,67 @@
   </div>
   </div>
 
-  <!-- ============ SYS · EV-ARCH / REV 4 · 3D // INTERACTIVE INSPECTOR ============ -->
-  <div class="insp" id="inspector" aria-label="Interactive EV architecture inspector">
+  <!-- ============ SYS · EV-ARCH / REV 5 · 3D // INTERACTIVE EV INSPECTOR ============ -->
+  <div class="ivx" id="inspector" aria-label="Interactive 3D electric-vehicle inspector">
     <i class="ic tl"></i><i class="ic tr"></i><i class="ic bl"></i><i class="ic br"></i>
-    <header class="insp-bar">
-      <span class="insp-title"><b>SYS · EV-ARCH / REV 4 · 3D</b><span> // INTERACTIVE INSPECTOR</span></span>
-      <span class="insp-seg" role="group" aria-label="Energy flow"><button type="button" data-mode="DRIVE" aria-pressed="true">Drive</button><button type="button" data-mode="REGEN" aria-pressed="false">Regen</button><button type="button" data-mode="CHARGE" aria-pressed="false">Charge</button></span>
-      <span class="insp-live"><i></i>SYSTEM: LIVE · REV 4.2</span>
-    </header>
-    <div class="insp-grid" role="group" aria-label="Engineering domains">
-        <button type="button" class="insp-card" data-t="T01" aria-pressed="false"><small>T.01</small><b>EV Powertrain</b><em class="st"></em><span class="sel">SELECTED</span></button>
-        <button type="button" class="insp-card" data-t="T02" aria-pressed="false"><small>T.02</small><b>HV Validation</b><em class="st"></em><span class="sel">SELECTED</span></button>
-        <button type="button" class="insp-card" data-t="T03" aria-pressed="false"><small>T.03</small><b>BMS</b><em class="st"></em><span class="sel">SELECTED</span></button>
-        <button type="button" class="insp-card" data-t="T04" aria-pressed="false"><small>T.04</small><b>IPMSM Control</b><em class="st"></em><span class="sel">SELECTED</span></button>
-        <button type="button" class="insp-card" data-t="T05" aria-pressed="false"><small>T.05</small><b>Embedded C</b><em class="st"></em><span class="sel">SELECTED</span></button>
-        <button type="button" class="insp-card" data-t="T06" aria-pressed="false"><small>T.06</small><b>CAN / CAN-FD</b><em class="st"></em><span class="sel">SELECTED</span></button>
-        <button type="button" class="insp-card" data-t="T07" aria-pressed="false"><small>T.07</small><b>Control Systems</b><em class="st"></em><span class="sel">SELECTED</span></button>
-        <button type="button" class="insp-card" data-t="T08" aria-pressed="false"><small>T.08</small><b>MATLAB / Simulink</b><em class="st"></em><span class="sel">SELECTED</span></button>
-    </div>
-    <div class="insp-main">
-      <div class="insp-view" id="inspView">
-        <div class="insp-tools" role="toolbar" aria-label="3D view tools">
-          <span class="tg"><button type="button" data-tool="orbit" aria-pressed="true">Orbit</button><button type="button" data-tool="pan" aria-pressed="false">Pan</button><button type="button" data-tool="zoom" aria-pressed="false">Zoom</button></span>
-          <span class="tg"><button type="button" data-view="iso">Isometric</button><button type="button" data-view="top">Top</button></span>
-          <span class="tg"><button type="button" data-tog="explode" aria-pressed="false">Exploded view</button><button type="button" data-tog="xray" aria-pressed="true">X-Ray</button><button type="button" data-tog="wire" aria-pressed="false">Wireframe</button></span>
-          <span class="tg"><button type="button" data-tog="auto" aria-pressed="true">Auto</button><button type="button" data-act="reset">Reset view</button></span>
+    <div class="iv-stage">
+    <div class="iv-view" id="ivView">
+      <canvas id="ivCanvas" tabindex="0" aria-label="3D electric vehicle. Drag to rotate, scroll to zoom, right-drag to pan. Click a component to inspect it."></canvas>
+      <svg class="iv-leads" id="ivLeads" aria-hidden="true"></svg>
+      <div class="iv-callouts" id="ivCallouts"></div>
+
+      <div class="iv-tools" role="toolbar" aria-label="3D view controls">
+        <div class="iv-row">
+          <div class="tg" role="group" aria-label="Mouse tool"><button type="button" data-tool="orbit" aria-pressed="true" title="Orbit (O)">Orbit</button><button type="button" data-tool="pan" aria-pressed="false" title="Pan (P)">Pan</button><button type="button" data-tool="zoom" aria-pressed="false" title="Zoom (Z)">Zoom</button></div>
+          <div class="tg" role="group" aria-label="Camera view"><button type="button" data-view="iso" aria-pressed="true" title="Isometric (1)">Isometric</button><button type="button" data-view="top" aria-pressed="false" title="Top (2)">Top</button></div>
+          <div class="tg" role="group" aria-label="Inspection filters"><button type="button" data-act="explode" aria-pressed="false" title="Exploded view (E)">Exploded view</button><button type="button" data-act="xray" aria-pressed="true" title="X-ray (X)">X-ray</button><button type="button" data-act="wire" aria-pressed="false" title="Wireframe (W)">Wireframe</button></div>
         </div>
-        <canvas id="inspCanvas" aria-label="3D electric vehicle: battery, BMS, VCU, CAN, inverter and motor. Drag to rotate, scroll to zoom."></canvas>
-        <div class="insp-labels" id="inspLabels"></div>
-        <span class="insp-ax" id="axX">X</span><span class="insp-ax" id="axY">Y</span><span class="insp-ax" id="axZ">Z</span>
-        <div class="insp-tip" id="inspTip" hidden role="tooltip"></div>
-        <div class="insp-scale"><i></i>1 : 25 <span>· <b id="inspModeOut">DISCHARGE · MOTORING</b></span></div>
-        <div class="insp-hint">Drag to rotate · scroll to zoom · right-drag to pan · hover a part</div>
+        <div class="iv-row">
+          <div class="tg" role="group" aria-label="Camera"><button type="button" data-act="auto" aria-pressed="false" title="Auto-rotate (A)">Auto</button><button type="button" data-act="reset" title="Reset view (R)">Reset view</button></div>
+          <label class="tg rng" id="ivExplodeWrap" hidden><span>Explode</span><input type="range" id="ivExplode" min="0" max="100" value="100" aria-label="Exploded view amount"><b id="ivExplodeVal">100 %</b></label>
+        </div>
       </div>
-      <aside class="insp-tele" aria-live="off">
-        <div class="tele-h" id="teleHead">LIVE TELEMETRY</div>
-        <div id="teleRows"></div>
-        <svg id="teleSchem" class="pcb" viewBox="0 0 284 190" aria-label="BMS controller board">
-          <rect class="brd" x="6" y="6" width="272" height="156" rx="8"/>
-          <circle class="hole" cx="18" cy="18" r="4"/><circle class="hole" cx="266" cy="18" r="4"/><circle class="hole" cx="18" cy="150" r="4"/><circle class="hole" cx="266" cy="150" r="4"/>
-          <g class="trc a"><path d="M120 72H96V40H60"/><path d="M120 84H92V100H60"/><path d="M169 74H200V40H224"/><path d="M169 96H206V124H232"/><path d="M142 111V138H96"/></g>
-          <g class="trc b"><path d="M60 52H40V128H60"/><path d="M224 52H244V128H232"/><path d="M130 57V30H180"/><path d="M154 57V36H200"/></g>
-          <g class="chip"><rect x="120" y="62" width="44" height="44" rx="2"/><rect x="127.0" y="57" width="2" height="5"/><rect x="127.0" y="106" width="2" height="5"/><rect x="115" y="69.0" width="5" height="2"/><rect x="164" y="69.0" width="5" height="2"/><rect x="131.2" y="57" width="2" height="5"/><rect x="131.2" y="106" width="2" height="5"/><rect x="115" y="73.2" width="5" height="2"/><rect x="164" y="73.2" width="5" height="2"/><rect x="135.4" y="57" width="2" height="5"/><rect x="135.4" y="106" width="2" height="5"/><rect x="115" y="77.4" width="5" height="2"/><rect x="164" y="77.4" width="5" height="2"/><rect x="139.6" y="57" width="2" height="5"/><rect x="139.6" y="106" width="2" height="5"/><rect x="115" y="81.6" width="5" height="2"/><rect x="164" y="81.6" width="5" height="2"/><rect x="143.8" y="57" width="2" height="5"/><rect x="143.8" y="106" width="2" height="5"/><rect x="115" y="85.8" width="5" height="2"/><rect x="164" y="85.8" width="5" height="2"/><rect x="148.0" y="57" width="2" height="5"/><rect x="148.0" y="106" width="2" height="5"/><rect x="115" y="90.0" width="5" height="2"/><rect x="164" y="90.0" width="5" height="2"/><rect x="152.2" y="57" width="2" height="5"/><rect x="152.2" y="106" width="2" height="5"/><rect x="115" y="94.2" width="5" height="2"/><rect x="164" y="94.2" width="5" height="2"/><rect x="156.4" y="57" width="2" height="5"/><rect x="156.4" y="106" width="2" height="5"/><rect x="115" y="98.4" width="5" height="2"/><rect x="164" y="98.4" width="5" height="2"/><rect x="160.6" y="57" width="2" height="5"/><rect x="160.6" y="106" width="2" height="5"/><rect x="115" y="102.6" width="5" height="2"/><rect x="164" y="102.6" width="5" height="2"/></g>
-          <text class="lbl" x="142" y="88">MCU</text>
-          <g class="chip"><rect x="30" y="30" width="30" height="22" rx="2"/><rect x="30" y="92" width="30" height="22" rx="2"/></g>
-          <text class="sm" x="45" y="44">AFE</text><text class="sm" x="45" y="106">AFE</text>
-          <g class="chip"><rect x="200" y="28" width="26" height="18" rx="2"/></g><text class="sm" x="213" y="40">CAN</text>
-          <g class="chip"><rect x="74" y="128" width="22" height="16" rx="2"/></g><text class="sm" x="85" y="139">ISO</text>
-          <g class="conn"><rect x="232" y="64" width="34" height="72" rx="2"/><rect x="238" y="70" width="6" height="6"/><rect x="254" y="70" width="6" height="6"/><rect x="238" y="84" width="6" height="6"/><rect x="254" y="84" width="6" height="6"/><rect x="238" y="98" width="6" height="6"/><rect x="254" y="98" width="6" height="6"/><rect x="238" y="112" width="6" height="6"/><rect x="254" y="112" width="6" height="6"/></g>
-          <g class="pas"><rect x="176" y="118" width="8" height="4"/><rect x="190" y="118" width="8" height="4"/><rect x="176" y="130" width="8" height="4"/><rect x="190" y="130" width="8" height="4"/><rect x="104" y="44" width="4" height="8"/><rect x="110" y="44" width="4" height="8"/></g>
-          <circle class="led" cx="214" cy="146" r="3"/>
-          <text class="cap" x="142" y="182">BMS CONTROLLER BOARD</text>
-        </svg>
+
+      <div class="iv-load" id="ivLoad" role="status"><i></i><span>Loading 3D model… <b id="ivLoadPct">0 %</b></span></div>
+      <span class="iv-ax" id="axX">X</span><span class="iv-ax" id="axY">Y</span><span class="iv-ax" id="axZ">Z</span>
+
+      <div class="iv-bottom">
+        <div class="iv-scale" aria-hidden="true"><i></i><span>1 : 25</span><span>Drag to rotate</span></div>
+        <div class="iv-filters" role="group" aria-label="Show subsystem">
+          <button type="button" data-filter="all" aria-pressed="true">All</button><button type="button" data-filter="hv" aria-pressed="false">HV Battery &amp; BMS</button><button type="button" data-filter="pt" aria-pressed="false">Powertrain &amp; e-Axle</button><button type="button" data-filter="ch" aria-pressed="false">Chassis &amp; Suspension</button>
+        </div>
+      </div>
+      <div class="iv-sheet" id="ivSheet" hidden></div>
+    </div>
+    <aside class="iv-over" id="ivOver" aria-label="Vehicle overview">
+        <h3>Vehicle Overview</h3>
+        <div class="ov-b">
+          <svg class="ov-car" viewBox="0 0 60 110" aria-hidden="true"><path d="M30 4c11 0 19 4 20 14l2 30-1 34c-1 14-9 24-21 24S10 96 9 82L8 48l2-30C11 8 19 4 30 4Z" fill="rgba(56,189,248,.12)" stroke="#5ec8ff" stroke-width="1.6"/><path d="M14 34c10-5 22-5 32 0l-3 14H17Z M17 76h26l3 12c-10 5-22 5-32 0Z" fill="rgba(56,189,248,.28)" stroke="#5ec8ff" stroke-width="1.2"/><rect x="18" y="50" width="24" height="24" rx="2" fill="rgba(34,211,238,.35)" stroke="#22d3ee"/></svg>
+          <dl id="ivOverList"></dl>
+          <div class="ov-soc" title="State of charge"><i id="ivSocBar"></i></div>
+        </div>
+        <small>Concept targets · illustrative</small>
       </aside>
     </div>
-    <div class="insp-bot">
-      <div class="insp-scope">
-        <div class="sc-h"><span><b class="c1">CH1</b> i_a (Phase A Current) · <b class="c2">CH2</b> v_an (Phase Voltage) · <b class="c3">BUS</b> CAN-FD (500 kbps / 5 Mbps)</span></div>
-        <canvas id="inspScope"></canvas>
+
+    <div class="iv-bot">
+      <div class="iv-state" role="group" aria-label="Operating state (drives energy flow, telemetry and scope)">
+        <span>Operating state</span>
+        <button type="button" data-mode="DRIVE" aria-pressed="true">Drive</button><button type="button" data-mode="REGEN" aria-pressed="false">Regen</button><button type="button" data-mode="CHARGE" aria-pressed="false">Charge</button><button type="button" data-mode="STANDBY" aria-pressed="false">Standby</button><button type="button" data-mode="FAULT" aria-pressed="false" class="flt">Fault</button>
+        <b id="ivStateLbl">DISCHARGE · MOTORING</b>
       </div>
-      <div class="insp-fft">
-        <div class="sc-h"><span>FFT FREQUENCY SPECTRUM · v_an</span><b id="inspThd">THD —</b></div>
-        <canvas id="inspFft"></canvas>
+      <div class="iv-scopes">
+        <div class="insp-scope">
+          <div class="sc-h"><span><b class="c1">CH1</b> i_a (Phase A Current) · <b class="c2">CH2</b> v_an (Phase Voltage) · <b class="c3">BUS</b> CAN-FD (500 kbps / 5 Mbps)</span></div>
+          <canvas id="inspScope"></canvas>
+        </div>
+        <div class="insp-fft">
+          <div class="sc-h"><span>FFT FREQUENCY SPECTRUM · v_an</span><b id="inspThd">THD —</b></div>
+          <canvas id="inspFft"></canvas>
+        </div>
       </div>
     </div>
-    <footer class="insp-foot"><span>Illustrative 140 kW-class EV · no OEM data</span><span>3D car: “Car Concept” · Khronos · CC-BY 4.0</span></footer>
+    <footer class="iv-foot"><span>Concept dual-motor EV · simulated / illustrative values · no OEM data</span><span>Body &amp; EV systems modelled in three.js · wheels: “Car Concept” · Khronos · CC-BY 4.0</span></footer>
   </div>
 </div></section>
 

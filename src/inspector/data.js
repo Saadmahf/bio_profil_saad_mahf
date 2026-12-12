@@ -1,101 +1,79 @@
 /* ---------------------------------------------------------------------
-   Inspector data: components, domains (T.01–T.08), telemetry definitions.
-   All values are illustrative engineering values — no OEM data.
+   Inspector data: the six inspectable EV sub-assemblies, their callouts,
+   live metrics and links to the matching portfolio project pages.
+   All values are illustrative engineering values for a concept dual-motor
+   EV (simulated in sim.js) — no OEM data, no measurements.
    --------------------------------------------------------------------- */
 
-/** Component ids used across the scene, labels, tooltips and domains. */
+export const STATE_LABEL = { DRIVE: 'DISCHARGE · MOTORING', REGEN: 'REGENERATION', CHARGE: 'AC CHARGING', STANDBY: 'STANDBY · HV OFF', FAULT: 'FAULT · CONTACTORS OPEN' };
+const contactors = s => ({ DRIVE: 'MAIN CLOSED', REGEN: 'MAIN CLOSED', CHARGE: 'CHARGE PATH', STANDBY: 'OPEN', FAULT: 'OPENED BY BMS' })[s.mode];
+const run = s => s.mode === 'DRIVE' || s.mode === 'REGEN';
+const ia = s => Math.hypot(s.id, s.iq);
+const P = (href, label) => ({ href: 'projects/' + href + '.html', label });
+
+/** Small line icons (24 × 24, stroke = currentColor). */
+export const ICONS = {
+  battery: '<rect x="3" y="7" width="16" height="10" rx="1.5"/><path d="M21 10v4M7 10v4M11 10v4M15 10v4"/>',
+  chip: '<rect x="7" y="7" width="10" height="10" rx="1"/><path d="M9 3v4M12 3v4M15 3v4M9 17v4M12 17v4M15 17v4M3 9h4M3 12h4M3 15h4M17 9h4M17 12h4M17 15h4"/>',
+  bolt: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',
+  gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.6"/>',
+  axle: '<circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="12" r="2.5"/><path d="M7.5 12h3M13.5 12h3"/><rect x="10.5" y="9" width="3" height="6" rx=".6"/><path d="M5 7v2.5M19 7v2.5M5 14.5V17M19 14.5V17"/>',
+  spring: '<path d="M12 2v3M12 19v3M7 5h10M7 19h10M8 8l8-1.5M8 11l8-1.5M8 14l8-1.5M8 17l8-1.5"/>'
+};
+
+/**
+ * Inspectable components. `metrics(s)` → rows [label, value, tone] refreshed live from the sim.
+ * Layout boxes live in a virtual 1180 × 720 frame (see main.js): [x, y, w] + grow direction.
+ */
 export const COMPONENTS = {
-  bat: {
-    name: 'HV BATTERY', code: 'High Voltage Battery Pack · 96S 14P · 400 V class · 72 kWh',
-    desc: 'Modular Li-ion cells in a structural, crash-tested housing, joined by high-power busbars.',
-    domain: 'T02', callout: { at: [-1.05, .95], lines: () => ['96S 14P · 400 V class · 72 kWh'] },
-    params: s => [['Pack voltage', s.vpack.toFixed(1) + ' V'], ['Pack current', s.ipack.toFixed(1) + ' A'], ['SOC', s.soc.toFixed(1) + ' %']]
-  },
   bms: {
-    name: 'BMS', code: 'Battery Management System · T.03',
+    name: 'BMS', sub: 'Battery Management System', code: 'T.03', icon: 'chip', group: 'HV battery & BMS',
     desc: 'Thermal control and active balancing of the 96S cells, CAN-FD monitoring, safety-contactor management.',
-    domain: 'T03', accent: true, callout: { at: [-1.1, -.72], lines: s => [`<em>ACTIVE</em> · SOC ${s.soc.toFixed(1)} %`, 'SOH 96.2 %', 'CONTACTORS: ' + (s.mode === 'CHARGE' ? 'CHARGE PATH' : 'CLOSED')] },
-    params: s => [['SOC | SOH', s.soc.toFixed(1) + ' % | 96.2 %'], ['Contactors', s.mode === 'CHARGE' ? 'CHARGE PATH CLOSED' : 'MAIN CLOSED'], ['Max cell temp', s.tcell.toFixed(1) + ' °C']]
-  },
-  vcu: {
-    name: 'VCU', code: 'Vehicle Control Unit · 32-bit automotive MCU',
-    desc: 'Supervises the whole traction chain: torque management and energy arbitration. Master node of the CAN-FD network.',
-    domain: 'T05', callout: { at: [.15, -1.25], lines: () => ['MASTER CONTROLLER'] },
-    params: s => [['Vehicle state', s.mode === 'CHARGE' ? 'CHARGING' : 'READY · ' + s.mode], ['Torque request', s.tq.toFixed(0) + ' Nm'], ['Task cycle', '10 ms']]
-  },
-  can: {
-    name: 'CAN / CAN-FD', code: 'VCU · BMS · MCU',
-    desc: 'Arbitration at 500 kbit/s, data phase at 5 Mbit/s. Carries torque commands, power limits and diagnostics.',
-    domain: 'T06', callout: { at: [-.55, -1.25], lines: s => ['VCU · BMS · MCU · ' + s.busload.toFixed(0) + ' %'] },
-    params: s => [['Bus load', s.busload.toFixed(0) + ' %'], ['Frames / s', s.fps.toFixed(0)], ['Error frames', '0']]
+    metrics: s => [['SOC | SOH', s.soc.toFixed(1) + ' % | 98.5 %', 'cy'], ['Contactors', contactors(s), s.mode === 'FAULT' ? 'bad' : 'ok'], ['Max cell temp', s.tcell.toFixed(1) + ' °C', 'cy'], ['Cell ΔV', s.dv.toFixed(0) + ' mV', ''], ['Bus', 'CAN-FD 500 k / 5 M', '']],
+    links: [P('bms', 'BMS supervisor'), P('bms-hil', 'BMS HIL bench'), P('can-lab', 'CAN-FD lab')],
+    box: [400, 140, 214], grow: 'd', align: 'l'
   },
   pim: {
-    name: 'INVERTER / PIM', code: 'Power Integration Module · SVPWM 12 kHz · 6-step',
-    desc: 'Three-phase DC/AC conversion, IGBT / SiC gate drive and phase-current control.',
-    domain: 'T04', callout: { at: [1.05, -1.05], lines: s => [(s.strat === '6-STEP' ? '6-STEP' : s.strat + ' 12 kHz') + ' · 6-step'] },
-    params: s => [['Modulation', s.strat + ' · M ' + s.m.toFixed(2)], ['Switching freq.', s.strat === '6-STEP' ? '6 × f_e' : '12 kHz'], ['DC-link ripple', s.ripple.toFixed(2) + ' V pk-pk']]
+    name: 'INVERTER / PIM', sub: 'SVPWM 12 kHz · 6-step', code: 'T.04', icon: 'bolt', group: 'Powertrain & e-Axle',
+    desc: 'Power Integration Module: three-phase DC/AC conversion, SiC gate drive, phase-current control; switches to six-step at the voltage limit.',
+    sub2: s => (s.strat === 'IDLE' ? 'gates off' : s.strat === '6-STEP' ? '6-step · 6·f_e' : s.strat + ' 12 kHz') + ' · 6-step',
+    metrics: s => [['Modulation', run(s) ? s.strat + ' · M ' + s.m.toFixed(2) : 'IDLE', 'cy'], ['DC input', s.vpack.toFixed(1) + ' V', ''], ['AC output', run(s) ? `${s.fe.toFixed(0)} Hz · ${ia(s).toFixed(0)} A pk` : '—', ''], ['DC-link ripple', s.ripple.toFixed(2) + ' V pk-pk', 'cy'], ['Rating', '150 kW peak (rear)', '']],
+    links: [P('six-step', 'Six-step PMSM drive'), P('power-lab', 'Power electronics'), P('hv-validation', 'HV validation')],
+    box: [1002, 128, 166], grow: 'd', align: 'r'
   },
-  mot: {
-    name: 'IPMSM', code: 'Interior Permanent Magnet Synchronous Motor · FOC · 140 kW',
-    desc: 'Permanent-magnet traction motor, 310 Nm peak torque, flux weakening at high speed.',
-    domain: 'T04', callout: { at: [1.05, .95], lines: s => ['FOC · 140 kW · FLUX WEAKENING', s.rpm.toFixed(0) + ' rpm · ' + s.tq.toFixed(0) + ' Nm'] },
-    params: s => [['Speed', s.rpm.toFixed(0) + ' rpm'], ['Torque', s.tq.toFixed(0) + ' Nm'], ['i_d / i_q', `${s.id.toFixed(0)} / ${s.iq.toFixed(0)} A`]]
+  fpt: {
+    name: 'Powertrain', sub: 'Electric Motor & Reduction Gear', code: 'T.01', icon: 'gear', group: 'Powertrain & e-Axle',
+    desc: 'Front electric drive: PMSM with single-speed reduction gear and differential, own inverter, half-shafts to the front wheels.',
+    metrics: s => [['Motor', 'PMSM · FOC · 150 kW', ''], ['Speed', (run(s) ? s.rpm * .98 : 0).toFixed(0) + ' rpm', 'cy'], ['Torque', (run(s) ? s.tq * .8 : 0).toFixed(0) + ' Nm', 'cy'], ['Gear ratio', '9.5 : 1', ''], ['Torque split', run(s) ? (s.mode === 'REGEN' ? '45 / 55 regen' : '45 / 55 F/R') : '—', '']],
+    links: [P('motor-lab', 'IPMSM control lab'), P('ev-twin', 'EV digital twin')],
+    box: [64, 282, 158], grow: 'd', align: 'l'
+  },
+  eax: {
+    name: 'e-Axle', sub: 'Electric Drive Unit', code: 'T.04', icon: 'axle', group: 'Powertrain & e-Axle',
+    desc: 'Rear electric drive unit: IPMSM, reduction gear and differential in one housing, fed by the PIM. Flux weakening above base speed.',
+    metrics: s => [['Machine', 'IPMSM · 4 pole pairs', ''], ['Speed', s.rpm.toFixed(0) + ' rpm', 'cy'], ['Torque', s.tq.toFixed(0) + ' Nm', 'cy'], ['i_d / i_q', `${s.id.toFixed(0)} / ${s.iq.toFixed(0)} A`, ''], ['Region', !run(s) ? 'idle' : s.rpm > 4500 ? 'FLUX WEAKENING' : 'MTPA', 'cy']],
+    links: [P('motor-lab', 'IPMSM control lab'), P('six-step', 'Six-step drive'), P('rnd', 'R&D 2026')],
+    box: [1008, 388, 150], grow: 'd', align: 'r'
+  },
+  bat: {
+    name: 'HV BATTERY', sub: '96S 14P · 400 V · T.03', code: 'T.02', icon: 'battery', group: 'HV battery & BMS',
+    desc: 'Structural pack: 18 modules on a liquid-cooled tray, copper busbars, front and rear HV outlets with contactors and pyro fuse.',
+    metrics: s => [['Pack voltage', s.vpack.toFixed(1) + ' V', 'cy'], ['Pack current', s.ipack.toFixed(1) + ' A', ''], ['Power', (s.vpack * s.ipack / 1000).toFixed(1) + ' kW', 'cy'], ['Energy', '100 kWh · 280 Ah', ''], ['Insulation', s.mode === 'FAULT' ? '< 100 kΩ · FAULT' : '> 500 kΩ', s.mode === 'FAULT' ? 'bad' : 'ok']],
+    links: [P('hv-validation', 'HV validation lab'), P('ev-twin', 'EV digital twin'), P('thermal', 'Thermal exchanger')],
+    box: [800, 502, 160], grow: 'u', align: 'r'
+  },
+  sus: {
+    name: 'Suspension', sub: 'Adaptive Control', code: 'T.07', icon: 'spring', group: 'Chassis & suspension',
+    desc: 'Four corners with coil springs over adaptive dampers and lower wishbones; damping set by the chassis controller from ride-height and speed.',
+    metrics: s => [['Layout', 'MacPherson F · multi-link R', ''], ['Damping', run(s) ? (s.kmh > 90 ? 'SPORT · firm' : 'COMFORT') : 'PARK', 'cy'], ['Vehicle speed', s.kmh.toFixed(0) + ' km/h', 'cy'], ['Ride height', run(s) && s.kmh > 110 ? '−15 mm (aero)' : 'nominal', '']],
+    links: [P('ev-twin', 'EV digital twin'), P('rnd', 'R&D 2026')],
+    box: [232, 566, 150], grow: 'u', align: 'l'
   }
 };
 
-/** Gauge row: [label, value(s), unit/status(s), fraction(s) 0..1, colour key] */
-const g = (label, val, status, frac, col) => ({ label, val, status, frac, col });
+export const ORDER = ['bms', 'pim', 'fpt', 'eax', 'bat', 'sus'];
 
-/** Domains T.01 – T.08: what lights up in 3D and what the telemetry panel shows. */
-export const DOMAINS = [
-  { id: 'T01', name: 'EV POWERTRAIN', status: 'POWERTRAIN ACTIVE', comps: ['bat', 'pim', 'mot'], flows: ['hv', 'ph'],
-    tele: [
-      g('Battery power', s => (s.vpack * s.ipack / 1000).toFixed(1) + ' kW', s => s.ipack < 0 ? 'DISCHARGE' : 'CHARGE / REGEN', s => Math.abs(s.vpack * s.ipack) / 140000, 'hv'),
-      g('Motor speed', s => s.rpm.toFixed(0) + ' rpm', s => s.rpm > 4500 ? 'FLUX WEAKENING' : 'MTPA', s => s.rpm / 12000, 'sig'),
-      g('Motor torque', s => s.tq.toFixed(0) + ' Nm', () => 'FOC', s => Math.abs(s.tq) / 320, 'sig'),
-      g('Vehicle speed', s => s.kmh.toFixed(0) + ' km/h', () => 'DRIVE CYCLE', s => s.kmh / 180, 'vio')] },
-  { id: 'T02', name: 'HV VALIDATION', status: 'HV CHECK ACTIVE', comps: ['bat', 'pim'], flows: ['hv'],
-    tele: [
-      g('DC-link voltage', s => s.vpack.toFixed(1) + ' V', () => 'WITHIN WINDOW', s => (s.vpack - 300) / 150, 'hv'),
-      g('DC-link ripple', s => s.ripple.toFixed(2) + ' V pk-pk', s => s.ripple < 6 ? 'PASS' : 'CHECK', s => s.ripple / 12, 'sig'),
-      g('Dominant harmonic', s => (s.fe * 6 / 1000).toFixed(2) + ' kHz', () => '6 · f_e', s => s.fe * 6 / 4000, 'sig'),
-      g('Insulation', () => '> 500 kΩ', () => 'NOMINAL', () => .9, 'vio')] },
-  { id: 'T03', name: 'BMS', status: 'BMS ACTIVE', comps: ['bat', 'bms'], flows: ['hv', 'can'],
-    tele: [
-      g('Pack voltage', s => s.vpack.toFixed(1) + ' V', () => '96S', s => (s.vpack - 300) / 150, 'hv'),
-      g('Max cell temp', s => s.tcell.toFixed(1) + ' °C', s => s.tcell < 45 ? 'NOMINAL' : 'DERATE', s => s.tcell / 60, 'sig'),
-      g('Current', s => s.ipack.toFixed(1) + ' A', s => s.ipack < 0 ? 'DISCHARGE' : 'CHARGE', s => Math.abs(s.ipack) / 400, 'hv'),
-      g('CAN bus load', s => s.busload.toFixed(0) + ' %', () => 'CAN-FD 5 Mbps', s => s.busload / 100, 'vio')] },
-  { id: 'T04', name: 'IPMSM CONTROL', status: 'FOC ACTIVE', comps: ['pim', 'mot'], flows: ['ph'],
-    tele: [
-      g('Speed', s => s.rpm.toFixed(0) + ' rpm', s => s.rpm > 4500 ? 'FLUX WEAKENING' : 'MTPA', s => s.rpm / 12000, 'sig'),
-      g('i_d / i_q', s => `${s.id.toFixed(0)} / ${s.iq.toFixed(0)} A`, () => 'CURRENT LOOP', s => Math.abs(s.iq) / 450, 'sig'),
-      g('Modulation', s => s.strat, s => 'M = ' + s.m.toFixed(2), s => s.m / 1.1, 'hv'),
-      g('Electrical freq.', s => s.fe.toFixed(0) + ' Hz', () => '4 POLE PAIRS', s => s.fe / 800, 'vio')] },
-  { id: 'T05', name: 'EMBEDDED C', status: 'FIRMWARE ACTIVE', comps: ['bms', 'vcu'], flows: ['can'],
-    tele: [
-      g('Main task', () => '10 ms', s => 'jitter ' + s.jit.toFixed(0) + ' µs', s => s.jit / 200, 'sig'),
-      g('CPU load', s => s.cpu.toFixed(0) + ' %', () => 'NOMINAL', s => s.cpu / 100, 'hv'),
-      g('Flash / RAM', () => '61 % / 48 %', () => 'BUILD OK', () => .61, 'vio'),
-      g('Watchdog', () => 'SERVICED', () => 'NO RESET', () => 1, 'sig')] },
-  { id: 'T06', name: 'CAN / CAN-FD', status: 'BUS ACTIVE', comps: ['vcu', 'bms', 'pim', 'can'], flows: ['can'],
-    tele: [
-      g('Bus load', s => s.busload.toFixed(0) + ' %', () => 'CAN-FD', s => s.busload / 100, 'vio'),
-      g('Bit rate', () => '500 k / 5 M', () => 'ARB / DATA', () => .5, 'sig'),
-      g('Frames / s', s => s.fps.toFixed(0), () => '3 NODES', s => s.fps / 4000, 'sig'),
-      g('Error frames', () => '0', () => 'ERROR ACTIVE', () => 0, 'hv')] },
-  { id: 'T07', name: 'CONTROL SYSTEMS', status: 'LOOPS ACTIVE', comps: ['vcu', 'pim', 'mot'], flows: ['ph', 'can'],
-    tele: [
-      g('Speed error', s => s.err.toFixed(1) + ' rpm', () => 'PI SPEED LOOP', s => Math.abs(s.err) / 50, 'sig'),
-      g('Current loop BW', () => '1.2 kHz', () => 'PI d/q', () => .6, 'sig'),
-      g('Torque tracking', s => s.tq.toFixed(0) + ' Nm', () => 'TRACKING', s => Math.abs(s.tq) / 320, 'hv'),
-      g('Voltage limit', s => (s.m * 100 / 1.1).toFixed(0) + ' %', () => 'POLAR LIMITER', s => s.m / 1.1, 'vio')] },
-  { id: 'T08', name: 'MATLAB / SIMULINK', status: 'MODEL SYNC', comps: ['bat', 'bms', 'vcu', 'can', 'pim', 'mot'], flows: ['hv', 'ph', 'can'],
-    tele: [
-      g('Solver step', () => '50 µs', () => 'FIXED STEP', () => .5, 'sig'),
-      g('Sim time', s => s.t.toFixed(1) + ' s', () => 'RUNNING', s => (s.t % 60) / 60, 'hv'),
-      g('Logged signals', () => '741', () => 'TO DASHBOARD', () => .74, 'vio'),
-      g('Model', () => 'EV powertrain', () => 'MIL', () => 1, 'sig')] }
-];
+/** Vehicle overview (concept targets, illustrative). */
+export const OVERVIEW = [['Range', '600 km'], ['Power', '300 kW'], ['0 – 100 km/h', '4.5 s'], ['Battery', '100 kWh']];
 
-export const DOMAIN_BY_ID = Object.fromEntries(DOMAINS.map(d => [d.id, d]));
+export const FILTER_LABEL = { all: 'ALL SYSTEMS', hv: 'HV BATTERY & BMS', pt: 'POWERTRAIN & e-AXLE', ch: 'CHASSIS & SUSPENSION' };
