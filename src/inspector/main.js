@@ -1,212 +1,305 @@
 /* =====================================================================
-   EV-ARCH / REV 5 · 3D INTERACTIVE INSPECTOR — UI wiring
-   Toolbar (orbit/pan/zoom · isometric/top · exploded/x-ray/wireframe ·
-   auto/reset), subsystem filters, 3D-anchored callouts with live
-   inspection cards (hover, CLICK TO LOCK, links to project pages),
-   vehicle overview, axis gizmo labels, operating state + scope / FFT.
+   EV-ARCH / REV 6 · X-RAY HERO — fixed 2D render + live overlays
+   The vehicle is the reference render (assets/img/ev-xray-hero.jpg).
+   On top of it, in image coordinates (1189 × 736):
+   - both wheels spin in their own perspective plane (canvas, affine map
+     ellipse → circle → rotate → ellipse), speed from the simulation;
+   - HV energy flow along the orange cables, pulsing BMS / motor / pack
+     glows, hotspot rings, X-ray scan line (SVG, driven per frame);
+   - live spec cards drawn over the cards of the render (BMS, PIM,
+     powertrain, e-axle, HV battery, suspension) + vehicle overview;
+   - hover / CLICK TO LOCK detail panel with links to project pages;
+   - toolbar: orbit (tilt) · pan · zoom · isometric · top (pack close-up)
+     · exploded (all spec cards) · x-ray · wireframe (edge render) · auto
+     (guided tour) · reset; operating state drives everything + scope/FFT.
+   All values are simulated / illustrative.
    ===================================================================== */
-import { createScene, SUBSYSTEM } from './scene.js';
 import { createScope } from './scope.js';
 import { createSim } from './sim.js';
 import { COMPONENTS, ORDER, ICONS, OVERVIEW, STATE_LABEL } from './data.js';
 
-const FW = 1180, FH = 720;          // virtual frame the callout boxes are laid out in
-const NARROW = 900;
+const IW = 1189, IH = 736;
+const IMG_URL = (document.querySelector('script[src*="inspector.bundle"]') || { src: location.href }).src.replace(/js\/inspector\.bundle\.js.*$/, 'img/ev-xray-hero.jpg');
 
-function webglOK() { try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) { return false; } }
+/* Geometry measured on the render (image pixels). */
+const WHEELS = [
+  { cx: 555, cy: 511, a: 61, b: 85, phi: .08 },     // front, near side
+  { cx: 1046, cy: 389, a: 35, b: 63, phi: .1, cutY: 393 }   // rear, near side (below cutY the render shows a label: rebuilt by symmetry)
+];
+const COVER = {   // boxes of the cards printed in the render, covered by live cards
+  bms: [385, 109, 205, 152], pim: [1008, 137, 155, 49], fpt: [72, 291, 136, 46],
+  eax: [1010, 396, 130, 46], bat: [802, 511, 156, 50], sus: [236, 574, 132, 46]
+};
+const GROW = { bms: 'd', pim: 'd', fpt: 'd', eax: 'd', bat: 'd', sus: 'u' };
+/* EXPLODED VIEW: every card opens with live values — wider boxes that still cover the printed ones */
+const EXPL = { pim: [963, 'd', 200], eax: [940, 'd', 200], fpt: [72, 'd', 190], bat: [752, 'u', 206], sus: [236, 'u', 210] };
+const HOT = { bms: [600, 357], bat: [755, 436], fpt: [340, 441], eax: [950, 366], pim: [907, 289], sus: [497, 522] };
+const FLOWS = [   // HV cables: path from the battery outwards
+  { d: 'M540 384 C500 390 470 396 445 404 S400 419 365 409 S335 429 330 442', to: 'fpt' },
+  { d: 'M535 374 C495 380 460 386 440 394 S395 404 370 399', to: 'fpt' },
+  { d: 'M675 376 C720 372 770 366 800 351 S812 314 830 304 S870 292 900 290', to: 'pim' },
+  { d: 'M690 382 C760 376 800 374 840 366 S860 349 868 344', to: 'eax' }
+];
+const PACK = '620,434 910,394 912,446 620,481';
 
 function init() {
-  const root = document.getElementById('inspector'); if (!root) return;
+  const root = document.getElementById('inspector'); if (!root || !root.classList.contains('h2')) return;
   const $ = s => root.querySelector(s), $$ = s => [...root.querySelectorAll(s)];
-  const view = $('#ivView'), canvas = $('#ivCanvas'), leads = $('#ivLeads'), layer = $('#ivCallouts'), sheet = $('#ivSheet');
-  const loadEl = $('#ivLoad'), loadPct = $('#ivLoadPct');
-  if (!webglOK()) { loadEl.classList.add('err'); loadEl.querySelector('span').textContent = 'WebGL is not available in this browser — the 3D inspector cannot start.'; return; }
-
+  const wrap = $('#h2Wrap'), stage = $('#h2Stage'), tilt = $('#h2Tilt'), cv = $('#h2Canvas'), wcv = $('#h2Wire'), fx = $('#h2Fx'), covers = $('#h2Covers'), det = $('#h2Det'), sheet = $('#h2Sheet');
+  const ctx = cv.getContext('2d');
   const sim = createSim();
-  const S = createScene(view, canvas);
   const thd = $('#inspThd');
   const scope = createScope($('#inspScope'), $('#inspFft'), v => { thd.textContent = 'THD ' + v.toFixed(1) + ' %'; });
-
-  /* ---------- loading / error ---------- */
-  S.onStatus(st => {
-    if (st.state === 'loading') loadPct.textContent = Math.round(st.progress * 100) + ' %';
-    else if (st.state === 'ready') loadEl.classList.add('done');
-    else if (st.state === 'error') { loadEl.classList.add('err'); loadEl.querySelector('span').textContent = st.message; setTimeout(() => loadEl.classList.add('done'), 6000); }
-  });
-
-  /* ---------- vehicle overview ---------- */
-  $('#ivOverList').innerHTML = OVERVIEW.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
-  const socBar = $('#ivSocBar');
-
-  /* ---------- callouts + pins ---------- */
-  const svgNS = 'http://www.w3.org/2000/svg';
   const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
-  const cards = {}, pins = {}, lines = {};
-  let hover3d = null, hoverCard = null, locked = null;
+  const NS = 'http://www.w3.org/2000/svg';
+
+  /* ---------- image ---------- */
+  const img = new Image(); let ready = false;
+  const tex = [];
+  img.onload = () => { WHEELS.forEach((w, i) => { tex[i] = w.cutY ? rimTexture(w) : img; }); ready = true; buildWire(); };
+  img.onerror = () => { ctx.fillStyle = '#7d8a99'; ctx.font = '600 16px JetBrains Mono, monospace'; ctx.fillText('The vehicle render could not be loaded.', 420, 360); };
+  img.src = IMG_URL;
+  function rimMatrix(w, th) {   // M = T(c)·R(φ)·S(a,b)·R(θ)·S(1/a,1/b)·R(−φ)·T(−c): rotation inside the wheel's perspective plane
+    const c = Math.cos(w.phi), s = Math.sin(w.phi), ct = Math.cos(th), st = Math.sin(th);
+    const A = [[c * w.a, -s * w.b], [s * w.a, c * w.b]], Ai = [[c / w.a, s / w.a], [-s / w.b, c / w.b]];
+    const RA = [[ct * Ai[0][0] - st * Ai[1][0], ct * Ai[0][1] - st * Ai[1][1]], [st * Ai[0][0] + ct * Ai[1][0], st * Ai[0][1] + ct * Ai[1][1]]];
+    const m00 = A[0][0] * RA[0][0] + A[0][1] * RA[1][0], m01 = A[0][0] * RA[0][1] + A[0][1] * RA[1][1];
+    const m10 = A[1][0] * RA[0][0] + A[1][1] * RA[1][0], m11 = A[1][0] * RA[0][1] + A[1][1] * RA[1][1];
+    return [m00, m10, m01, m11, w.cx - (m00 * w.cx + m01 * w.cy), w.cy - (m10 * w.cx + m11 * w.cy)];
+  }
+  function rimTexture(w) {   // replace the hidden lower part of the rim with its upper part turned 180° in the wheel plane
+    const c = document.createElement('canvas'); c.width = IW; c.height = IH; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+    x.save(); x.beginPath(); x.ellipse(w.cx, w.cy, w.a, w.b, w.phi, 0, Math.PI * 2); x.clip(); x.beginPath(); x.rect(0, w.cutY, IW, IH); x.clip();
+    x.setTransform(...rimMatrix(w, Math.PI)); x.drawImage(img, 0, 0); x.restore();
+    return c;
+  }
+  function buildWire() {   // Sobel edges tinted cyan → "wireframe" rendering of the render
+    const c = document.createElement('canvas'); c.width = IW; c.height = IH; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+    let src; try { src = x.getImageData(0, 0, IW, IH); } catch (e) { return; }
+    const g = new Float32Array(IW * IH), d = src.data;
+    for (let i = 0; i < IW * IH; i++) g[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
+    const out = x.createImageData(IW, IH), o = out.data;
+    for (let y = 1; y < IH - 1; y++) for (let xx = 1; xx < IW - 1; xx++) {
+      const i = y * IW + xx;
+      const gx = -g[i - IW - 1] - 2 * g[i - 1] - g[i + IW - 1] + g[i - IW + 1] + 2 * g[i + 1] + g[i + IW + 1];
+      const gy = -g[i - IW - 1] - 2 * g[i - IW] - g[i - IW + 1] + g[i + IW - 1] + 2 * g[i + IW] + g[i + IW + 1];
+      const m = Math.min(255, Math.hypot(gx, gy) * .9), k = i * 4, v = m > 38 ? m : 0;
+      o[k] = 34 * v / 255; o[k + 1] = 211 * v / 255 + 20 * (v > 0); o[k + 2] = 238 * v / 255 + 17 * (v > 0); o[k + 3] = v ? Math.min(255, v * 1.6) : 0;
+    }
+    wcv.getContext('2d').putImageData(out, 0, 0);
+  }
+
+  /* ---------- FX layer (SVG) ---------- */
+  fx.innerHTML = `
+    <defs>
+      <linearGradient id="h2scan" x1="0" x2="1"><stop offset="0" stop-color="#22d3ee" stop-opacity="0"/><stop offset=".5" stop-color="#7de9ff" stop-opacity=".22"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></linearGradient>
+      <filter id="h2blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+      <filter id="h2soft" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="12"/></filter>
+    </defs>
+    <polygon id="h2pack" points="${PACK}" fill="#2a8bff" opacity="0" filter="url(#h2blur)"/>
+    <rect id="h2scanR" x="0" y="130" width="120" height="600" fill="url(#h2scan)"/>
+    <g id="h2flows"></g><g id="h2glows"></g><g id="h2hots"></g>`;
+  const packEl = fx.querySelector('#h2pack'), scanEl = fx.querySelector('#h2scanR');
+  const flowEls = FLOWS.map(f => {
+    const g = document.createElementNS(NS, 'g');
+    g.innerHTML = `<path d="${f.d}" fill="none" stroke="#ff9a3d" stroke-width="7" stroke-linecap="round" opacity=".22" filter="url(#h2blur)"/><path d="${f.d}" fill="none" stroke="#ffd9a8" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="5 16"/>`;
+    fx.querySelector('#h2flows').appendChild(g);
+    return { g, halo: g.children[0], p: g.children[1], off: 0, to: f.to };
+  });
+  const GLOW = [['bms', 600, 351, 34, '#39ff88'], ['fpt', 340, 441, 30, '#22d3ee'], ['eax', 950, 366, 26, '#22d3ee'], ['pim', 907, 289, 20, '#22d3ee']];
+  const glowEls = GLOW.map(([id, x, y, r, c]) => { const e = document.createElementNS(NS, 'circle'); e.setAttribute('cx', x); e.setAttribute('cy', y); e.setAttribute('r', r); e.setAttribute('fill', c); e.setAttribute('filter', 'url(#h2soft)'); fx.querySelector('#h2glows').appendChild(e); return { id, e }; });
+  const hotEls = {};
   ORDER.forEach(id => {
-    const d = COMPONENTS[id];
-    const el = document.createElement('div');
-    el.className = 'co'; el.tabIndex = 0; el.setAttribute('role', 'button'); el.dataset.id = id;
-    el.setAttribute('aria-label', `${d.name} — ${d.sub}. Press Enter to lock the inspection card.`);
-    el.innerHTML = `<div class="co-h"><span class="co-i">${icon(d.icon)}</span><span><b>${d.name}</b><small class="co-sub">${d.sub}</small></span></div><div class="co-x"></div>`;
-    el.style.width = d.box[2] + 'px';
-    layer.appendChild(el); cards[id] = el;
-    el.addEventListener('mouseenter', () => { hoverCard = id; });
-    el.addEventListener('mouseleave', () => { hoverCard = null; });
-    el.addEventListener('click', e => { if (e.target.closest('a,button')) return; lock(locked === id ? null : id); });
-    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); lock(locked === id ? null : id); } });
-    const pin = document.createElement('button');
-    pin.type = 'button'; pin.className = 'pin'; pin.innerHTML = `<i></i><span>${d.name}</span>`; pin.setAttribute('aria-label', 'Inspect ' + d.name);
-    pin.addEventListener('click', () => lock(locked === id ? null : id));
-    layer.appendChild(pin); pins[id] = pin;
-    const g = document.createElementNS(svgNS, 'g');
-    g.innerHTML = '<line/><circle class="halo" r="8"/><circle class="dot" r="3.6"/>';
-    leads.appendChild(g); lines[id] = { g, l: g.querySelector('line'), h: g.querySelector('.halo'), d: g.querySelector('.dot') };
+    const [x, y] = HOT[id], g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'hot'); g.dataset.id = id;
+    g.innerHTML = `<circle cx="${x}" cy="${y}" r="16" class="hr"/><circle cx="${x}" cy="${y}" r="5" class="hd"/><circle cx="${x}" cy="${y}" r="22" fill="transparent" class="hh"/>`;
+    fx.querySelector('#h2hots').appendChild(g); hotEls[id] = g;
+    g.addEventListener('mouseenter', () => { hoverId = id; }); g.addEventListener('mouseleave', () => { if (hoverId === id) hoverId = null; });
+    g.addEventListener('click', e => { e.stopPropagation(); lock(locked === id ? null : id); });
   });
 
+  /* ---------- live cards over the printed ones ---------- */
+  const cards = {};
+  ORDER.forEach(id => {
+    const d = COMPONENTS[id], [x, y, w, h] = COVER[id];
+    const el = document.createElement('div'); el.className = 'h2c' + (id === 'bms' ? ' big' : ''); el.dataset.id = id; el.tabIndex = 0; el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', `${d.name} — ${d.sub}. Enter to lock the details.`);
+    el.style.minHeight = h + 'px';
+    const head = id === 'bms' ? `<b>${d.name}</b><small>${d.sub}</small>` : `<span class="ci">${icon(d.icon)}</span><span><b>${d.name}</b><small class="sub">${d.sub}</small></span>`;
+    el.innerHTML = `<div class="hd">${head}</div><dl class="mx"></dl>${id === 'bms' ? `<p>${d.desc}</p><em>${d.code}</em>` : ''}`;
+    covers.appendChild(el); cards[id] = el;
+    el.addEventListener('mouseenter', () => { hoverId = id; }); el.addEventListener('mouseleave', () => { if (hoverId === id) hoverId = null; });
+    el.addEventListener('click', e => { e.stopPropagation(); lock(locked === id ? null : id); });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); lock(locked === id ? null : id); } });
+  });
+  function layoutCards() {
+    ORDER.forEach(id => {
+      const el = cards[id], [x, y, w, h] = COVER[id], ex = exploded && EXPL[id];
+      const left = ex ? ex[0] : x, width = ex ? ex[2] : w, grow = ex ? ex[1] : GROW[id];
+      el.style.left = left + 'px'; el.style.width = width + 'px';
+      if (grow === 'u') { el.style.top = ''; el.style.bottom = (IH - y - h) + 'px'; } else { el.style.bottom = ''; el.style.top = y + 'px'; }
+    });
+  }
+  $('#h2OverList').innerHTML = OVERVIEW.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  const socEl = $('#h2Soc');
+
+  /* ---------- detail panel (hover / lock) ---------- */
+  let hoverId = null, locked = null, shown = null, shownKey = '';
+  const narrow = () => wrap.clientWidth < 760;
   function detailHTML(id) {
     const d = COMPONENTS[id], isL = locked === id;
-    return `<dl></dl><p>${d.desc}</p>
-      <div class="co-l">${d.links.map(l => `<a href="${l.href}">${l.label} →</a>`).join('')}</div>
-      <div class="co-f"><span class="${isL ? 'lk' : ''}">${isL ? 'LOCKED · ESC TO RELEASE' : 'CLICK TO LOCK'}</span><span><button type="button" data-focus>Focus</button>${isL ? ' · <button type="button" data-release>Release</button>' : ''}</span></div>
-      <div class="co-sim">${d.code} · ${d.group} · simulated values</div><div class="co-c">${d.code}</div>`;
+    return `<div class="dh"><span class="ci">${icon(d.icon)}</span><span><b>${d.name}</b><small>${d.sub}</small></span><em>${d.code}</em></div>
+      <dl class="mx"></dl><p>${d.desc}</p>
+      <div class="dl">${d.links.map(l => `<a href="${l.href}">${l.label} →</a>`).join('')}</div>
+      <div class="df"><span class="${isL ? 'lk' : ''}">${isL ? 'LOCKED · ESC TO RELEASE' : 'CLICK TO LOCK'}</span><span><button type="button" data-focus>Zoom</button>${isL ? ' · <button type="button" data-release>Release</button>' : ''}</span></div>
+      <div class="ds">${d.group} · simulated values</div>`;
   }
-  function wireDetail(box, id) {
-    const f = box.querySelector('[data-focus]'); if (f) f.addEventListener('click', () => S.focusOn(id));
-    const r = box.querySelector('[data-release]'); if (r) r.addEventListener('click', () => lock(null));
+  function fill(box, id, n) { const dl = box.querySelector('.mx'); if (dl) dl.innerHTML = COMPONENTS[id].metrics(sim).slice(0, n).map(([k, v, tn]) => `<dt>${k}</dt><dd class="${tn || ''}">${v}</dd>`).join(''); }
+  function placeDetail(id) {
+    const [x, y, w, h] = COVER[id], dw = 270, dh = det.offsetHeight || 300;
+    let left = x + w / 2 - dw / 2, top = GROW[id] === 'u' ? y - dh - 12 : y + h + 12;
+    if (id === 'bms') { left = x + w + 14; top = y; }
+    if (id === 'pim') left = x + w - dw;
+    if (id === 'eax') { left = x + w - dw; top = y - dh - 12; }
+    if (id === 'bat') top = y - dh - 12;
+    left = Math.max(8, Math.min(IW - dw - 8, left)); top = Math.max(70, Math.min(IH - dh - 8, top));
+    det.style.left = left + 'px'; det.style.top = top + 'px';
   }
-  function fillMetrics(box, id) {
-    const dl = box.querySelector('dl'); if (!dl) return;
-    const peek = box.classList.contains('peek') || !!box.closest('.peek');
-    dl.innerHTML = COMPONENTS[id].metrics(sim).slice(0, peek ? 3 : 9).map(([k, v, t]) => `<dt>${k}</dt><dd class="${t || ''}">${v}</dd>`).join('');
+  function showDetail(id) {
+    const key = (id || '') + '|' + (locked === id) + '|' + narrow();
+    if (key === shownKey) return; shownKey = key; shown = id;
+    Object.entries(cards).forEach(([k, c]) => c.classList.toggle('on', k === id));
+    Object.entries(hotEls).forEach(([k, g]) => g.classList.toggle('on', k === id));
+    if (!id) { det.hidden = true; sheet.hidden = true; return; }
+    const target = narrow() ? sheet : det;
+    (narrow() ? det : sheet).hidden = true;
+    target.innerHTML = detailHTML(id); target.hidden = false; fill(target, id, 9);
+    const f = target.querySelector('[data-focus]'); if (f) f.addEventListener('click', e => { e.stopPropagation(); zoomTo(HOT[id][0], HOT[id][1], 2); });
+    const r = target.querySelector('[data-release]'); if (r) r.addEventListener('click', e => { e.stopPropagation(); lock(null); });
+    if (!narrow()) placeDetail(id);
   }
+  function lock(id) { locked = id || null; shownKey = ''; if (id) stopAuto(); }
+  det.addEventListener('mouseenter', () => { hoverId = shown; }); det.addEventListener('mouseleave', () => { hoverId = null; });
+  det.addEventListener('pointerdown', e => e.stopPropagation()); det.addEventListener('click', e => e.stopPropagation());
 
-  let expanded = null, expandedKey = '';
-  function setExpanded(id, narrow, peek) {
-    const key = (id || '') + '|' + (locked === id) + '|' + narrow + '|' + !!peek;
-    if (key === expandedKey) return; expandedKey = key;
-    Object.entries(cards).forEach(([k, el]) => { el.classList.remove('x', 'on', 'peek'); el.querySelector('.co-x').innerHTML = ''; });
-    sheet.innerHTML = ''; sheet.hidden = true;
-    expanded = id;
-    if (!id) return;
-    if (narrow) {
-      if (!locked) return;
-      const d = COMPONENTS[id];
-      sheet.innerHTML = `<div class="co x on" style="--xw:auto"><div class="co-h"><span class="co-i">${icon(d.icon)}</span><span><b>${d.name}</b><small>${d.sub}</small></span></div><div class="co-x">${detailHTML(id)}</div></div>`;
-      sheet.hidden = false; fillMetrics(sheet, id); wireDetail(sheet, id);
-      return;
-    }
-    const el = cards[id]; el.classList.add('x'); el.classList.toggle('on', !peek); el.classList.toggle('peek', !!peek);
-    el.style.setProperty('--xw', (peek ? COMPONENTS[id].box[2] : Math.max(236, COMPONENTS[id].box[2])) + 'px');
-    const x = el.querySelector('.co-x'); x.innerHTML = detailHTML(id); fillMetrics(x, id); wireDetail(x, id);
-  }
+  /* ---------- view: tilt (orbit), pan, zoom ---------- */
+  const V = { z: 1, tx: 0, ty: 0, rx: 0, ry: 0 }, T = { z: 1, tx: 0, ty: 0, rx: 0, ry: 0 };
+  let tool = 'orbit', drag = null, scale = 1;
+  const clampT = () => { T.z = Math.max(1, Math.min(3, T.z)); const m = (T.z - 1) * .5; T.tx = Math.max(-IW * m, Math.min(IW * m, T.tx)); T.ty = Math.max(-IH * m, Math.min(IH * m, T.ty)); T.rx = Math.max(-14, Math.min(14, T.rx)); T.ry = Math.max(-22, Math.min(22, T.ry)); };
+  function zoomTo(x, y, z) { T.z = z; T.tx = (IW / 2 - x) * z; T.ty = (IH / 2 - y) * z; T.rx = T.ry = 0; clampT(); }
+  function resetView() { Object.assign(T, { z: 1, tx: 0, ty: 0, rx: 0, ry: 0 }); }
+  const onUI = e => e.target.closest('.h2c,.h2-det,.hot');
+  tilt.addEventListener('pointerdown', e => { if (onUI(e)) return; drag = { x: e.clientX, y: e.clientY, t: { ...T }, moved: 0 }; try { tilt.setPointerCapture(e.pointerId); } catch (_) {} stopAuto(); });
+  tilt.addEventListener('pointermove', e => {
+    if (!drag) return; const dx = (e.clientX - drag.x) / scale, dy = (e.clientY - drag.y) / scale; drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
+    if (tool === 'orbit') { T.ry = drag.t.ry + dx * .06; T.rx = drag.t.rx - dy * .05; }
+    else if (tool === 'pan') { T.tx = drag.t.tx + dx; T.ty = drag.t.ty + dy; }
+    else T.z = drag.t.z * Math.exp(-dy * .004);
+    clampT();
+  });
+  tilt.addEventListener('pointerup', e => { if (drag && drag.moved < 4 && !onUI(e)) lock(null); drag = null; });
+  tilt.addEventListener('pointercancel', () => { drag = null; });
+  tilt.addEventListener('wheel', e => { if (tool !== 'zoom' && !e.ctrlKey) return; e.preventDefault(); T.z *= Math.exp(-e.deltaY * .0015); clampT(); }, { passive: false });
+  tilt.addEventListener('dblclick', e => { if (onUI(e)) return; if (T.z > 1.05) resetView(); else { T.z = 1.8; clampT(); } });
 
-  function lock(id) {
-    locked = id || null; S.setLocked(locked);
-    Object.entries(pins).forEach(([k, p]) => p.classList.toggle('on', k === locked));
-    expandedKey = '';
-  }
-  S.onHover(id => { hover3d = id; });
-  S.onPick(id => lock(id && id === locked ? null : id));
+  function fit() { scale = wrap.clientWidth / IW; stage.style.transform = `scale(${scale})`; wrap.style.height = IH * scale + 'px'; shownKey = ''; }
+  new ResizeObserver(fit).observe(wrap); fit();
 
   /* ---------- toolbar ---------- */
   const press = (sel, on) => $$(sel).forEach(b => b.setAttribute('aria-pressed', String(on(b))));
+  let xray = true, wire = false, exploded = false, auto = false, autoT = 0, autoI = -1;
+  layoutCards();
+  function setTool(tt) { tool = tt; press('[data-tool]', b => b.dataset.tool === tt); tilt.dataset.tool = tt; }
+  function setView(v) { press('[data-view]', b => b.dataset.view === v); if (v === 'top') zoomTo(735, 410, 1.75); else resetView(); }
+  function setW(on) { wire = on; root.classList.toggle('wire', on); press('[data-act="wire"]', () => on); }
+  function setX(on) { xray = on; root.classList.toggle('noxray', !on); press('[data-act="xray"]', () => on); if (on && wire) setW(false); }
+  function setE(on) { exploded = on; root.classList.toggle('exploded', on); press('[data-act="explode"]', () => on); liveT = 1; layoutCards(); }
+  function startAuto() { auto = true; autoT = 0; autoI = -1; press('[data-act="auto"]', () => true); }
+  function stopAuto() { if (!auto) return; auto = false; press('[data-act="auto"]', () => false); hoverId = null; T.rx = T.ry = 0; }
+  function reset() { stopAuto(); setTool('orbit'); setView('iso'); setX(true); setW(false); setE(false); lock(null); }
+  const ACT = { explode: () => setE(!exploded), xray: () => setX(!xray), wire: () => setW(!wire), auto: () => (auto ? stopAuto() : startAuto()), reset };
   $$('[data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
-  function setTool(t) { S.setTool(t); press('[data-tool]', b => b.dataset.tool === t); }
   $$('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
-  function keyView(v) { S.view(v); press('[data-view]', () => false); }
-  function setView(v) { S.view(v); press('[data-view]', b => b.dataset.view === v); }
-  const exWrap = $('#ivExplodeWrap'), exRange = $('#ivExplode'), exVal = $('#ivExplodeVal');
-  let exploded = false;
-  function setExploded(on, keepCam) { exploded = on; S.setExplode(on ? exRange.value / 100 : 0); exWrap.hidden = !on; press('[data-act="explode"]', () => on); if (!keepCam) { S.view(on ? 'exploded' : 'iso'); press('[data-view]', b => !on && b.dataset.view === 'iso'); } }
-  exRange.addEventListener('input', () => { exVal.textContent = exRange.value + ' %'; if (exploded) S.setExplode(exRange.value / 100); });
-  function syncRender() { const r = S.getRender(); press('[data-act="xray"]', () => r === 'xray'); press('[data-act="wire"]', () => r === 'wire'); }
-  function toggleX() { S.setRender(S.getRender() === 'xray' ? 'solid' : 'xray'); syncRender(); }
-  function toggleW() { S.setRender(S.getRender() === 'wire' ? 'xray' : 'wire'); syncRender(); }
-  function toggleAuto() { S.setAuto(!S.getAuto()); press('[data-act="auto"]', () => S.getAuto()); }
-  function setFilter(f) { S.setFilter(f); press('[data-filter]', b => b.dataset.filter === f); if (locked && f !== 'all' && SUBSYSTEM[locked] !== f) lock(null); }
-  function reset() { S.reset(); setExploded(false, true); exRange.value = 100; exVal.textContent = '100 %'; syncRender(); press('[data-act="auto"]', () => false); setFilter('all'); setTool('orbit'); press('[data-view]', b => b.dataset.view === 'iso'); lock(null); }
-  const ACT = { explode: () => setExploded(!exploded), xray: toggleX, wire: toggleW, auto: toggleAuto, reset };
   $$('[data-act]').forEach(b => b.addEventListener('click', () => ACT[b.dataset.act]()));
-  $$('[data-filter]').forEach(b => b.addEventListener('click', () => setFilter(b.dataset.filter)));
-
-  /* ---------- operating state ---------- */
+  setTool('orbit');
   const stLbl = $('#ivStateLbl');
   $$('[data-mode]').forEach(b => b.addEventListener('click', () => {
     sim.mode = b.dataset.mode; press('[data-mode]', x => x === b);
-    stLbl.textContent = STATE_LABEL[sim.mode]; stLbl.classList.toggle('bad', sim.mode === 'FAULT');
+    stLbl.textContent = STATE_LABEL[sim.mode]; stLbl.classList.toggle('bad', sim.mode === 'FAULT'); root.dataset.mode = sim.mode; liveT = 1;
   }));
-
-  /* ---------- keyboard (only while focus is inside the inspector) ---------- */
-  const KEYS = { o: () => setTool('orbit'), p: () => setTool('pan'), z: () => setTool('zoom'), 1: () => setView('iso'), 2: () => setView('top'),
-    3: () => keyView('front'), 4: () => keyView('rear'), 5: () => keyView('left'), 6: () => keyView('right'), e: () => setExploded(!exploded), x: toggleX, w: toggleW, a: toggleAuto, r: reset };
+  root.dataset.mode = sim.mode;
+  const KEYS = { o: () => setTool('orbit'), p: () => setTool('pan'), z: () => setTool('zoom'), 1: () => setView('iso'), 2: () => setView('top'), e: ACT.explode, x: ACT.xray, w: ACT.wire, a: ACT.auto, r: reset };
   root.addEventListener('keydown', e => {
-    if (e.target.matches('input')) return;
     if (e.key === 'Escape') { lock(null); return; }
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input')) return;
     const f = KEYS[e.key.toLowerCase()]; if (f) { f(); e.preventDefault(); }
   });
 
-  /* ---------- layout + per-frame overlay update ---------- */
-  const axEls = { X: $('#axX'), Y: $('#axY'), Z: $('#axZ') };
-  const over = $('#ivOver'), bottomBar = root.querySelector('.iv-bottom'), tools = root.querySelector('.iv-tools');
-  let metricT = 0;
-  function overlay(dt) {
-    const vw = view.clientWidth, vh = view.clientHeight, narrow = vw < NARROW;
-    // gizmo: above the overview card (desktop) or above the filters (narrow)
-    if (narrow) S.setGizmo(8, bottomBar.offsetHeight + 22, 64);
-    else S.setGizmo(18 + (over.offsetWidth - 76) / 2, over.offsetHeight + 30, 76);
-    ['X', 'Y', 'Z'].forEach(k => { const p = S.projectAxis(k); axEls[k].style.left = p.x + 'px'; axEls[k].style.top = p.y + 'px'; });
-
-    const active = locked || hoverCard || hover3d, want = active || (narrow ? null : 'bms');
-    setExpanded(want, narrow, !active);
-    S.setHoverId(hoverCard || hover3d);
-    const s = Math.min(vw / FW, vh / FH), ox = (vw - FW * s) / 2, oy = (vh - FH * s) / 2;
-    const topMin = tools.offsetTop + tools.offsetHeight + 10;
-    ORDER.forEach(id => {
-      const d = COMPONENTS[id], el = cards[id], pin = pins[id], L = lines[id];
-      const p = S.project(id), hidden = p.hidden || p.behind;
-      el.classList.toggle('hid', narrow || p.hidden);
-      pin.classList.toggle('hid', !narrow || hidden);
-      if (narrow) {
-        pin.style.left = p.x + 'px'; pin.style.top = p.y + 'px';
-        L.g.style.display = 'none';
-        return;
-      }
-      if (p.hidden) { L.g.style.display = 'none'; return; }
-      // card position from the frame box, grown up/down and aligned left/right when expanded
-      const w = el.offsetWidth, h = el.offsetHeight, cw = d.box[2];
-      let x = ox + d.box[0] * s, y = oy + d.box[1] * s;
-      if (el.classList.contains('x')) { if (d.align === 'r') x = x + cw - w; if (d.grow === 'u') y = y + 50 - h; }
-      x = Math.max(8, Math.min(vw - w - 8, x)); y = Math.max(topMin, Math.min(vh - h - 8, y));
-      el.style.left = x + 'px'; el.style.top = y + 'px';
-      // leader: anchor → nearest point of the card
-      L.g.style.display = p.behind ? 'none' : '';
-      const ex = Math.max(x, Math.min(x + w, p.x)), ey = Math.max(y, Math.min(y + h, p.y));
-      L.l.setAttribute('x1', ex); L.l.setAttribute('y1', ey); L.l.setAttribute('x2', p.x); L.l.setAttribute('y2', p.y);
-      L.h.setAttribute('cx', p.x); L.h.setAttribute('cy', p.y); L.d.setAttribute('cx', p.x); L.d.setAttribute('cy', p.y);
-      L.l.classList.toggle('on', expanded === id);
+  /* ---------- per frame ---------- */
+  const wheelAng = WHEELS.map(() => 0);
+  let t = 0, liveT = 1;
+  function drawCanvas() {
+    if (!ready) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(img, 0, 0);
+    WHEELS.forEach((w, i) => {
+      ctx.save();
+      ctx.beginPath(); ctx.ellipse(w.cx, w.cy, w.a, w.b, w.phi, 0, Math.PI * 2); ctx.clip();
+      ctx.setTransform(...rimMatrix(w, wheelAng[i]));
+      ctx.drawImage(tex[i] || img, 0, 0);
+      ctx.restore();
     });
-    // live values
-    metricT += dt;
-    if (metricT > .25) {
-      metricT = 0;
-      if (expanded) fillMetrics(narrow ? sheet : cards[expanded], expanded);
-      cards.pim.querySelector('.co-sub').textContent = COMPONENTS.pim.sub2(sim);
-      socBar.style.height = sim.soc.toFixed(0) + '%';
+  }
+  function frame(dt) {
+    t += dt;
+    sim.step(dt); scope.draw(sim, dt);
+    const run = sim.mode === 'DRIVE' || sim.mode === 'REGEN', fault = sim.mode === 'FAULT', charge = sim.mode === 'CHARGE';
+    // wheels: rolling direction = car moving to the left (front), speed capped so the spokes stay readable
+    const omega = run ? Math.min(7, sim.kmh / 3.6 / .37 * .22) : 0;
+    WHEELS.forEach((w, i) => { wheelAng[i] = (wheelAng[i] - omega * dt) % (Math.PI * 2); });
+    drawCanvas();
+    // energy flow along the HV cables
+    const level = Math.min(1.5, .35 + Math.abs(sim.power) / 200e3);
+    const dir = sim.mode === 'REGEN' || charge ? 1 : -1;
+    const col = sim.mode === 'REGEN' ? '#9dffc8' : charge ? '#9fe8ff' : '#ffd9a8';
+    flowEls.forEach(f => {
+      const on = xray && !fault && (run || (charge && f.to !== 'eax'));
+      f.g.style.opacity = on ? 1 : 0;
+      f.off += dir * dt * 60 * level; f.p.setAttribute('stroke-dashoffset', f.off.toFixed(1)); f.p.setAttribute('stroke', col);
+      f.halo.setAttribute('stroke', sim.mode === 'REGEN' ? '#34d399' : charge ? '#22d3ee' : '#ff9a3d');
+    });
+    // glows + pack light
+    const pulse = .5 + .5 * Math.sin(t * 3);
+    glowEls.forEach(g => {
+      let o = .2 + .25 * pulse;
+      if (g.id === 'bms') { g.e.setAttribute('fill', fault ? (Math.sin(t * 10) > 0 ? '#ff3b4a' : '#4a0010') : '#39ff88'); if (fault) o = .75; }
+      else if (!run) o *= .35;
+      if (shown === g.id) o += .25;
+      g.e.setAttribute('opacity', xray ? o.toFixed(2) : 0);
+    });
+    packEl.setAttribute('opacity', xray ? (charge ? .22 + .2 * pulse : .08 + .1 * pulse + Math.min(.15, Math.abs(sim.ipack) / 2500)).toFixed(2) : 0);
+    packEl.setAttribute('fill', fault ? '#ff3b4a' : charge ? '#22d3ee' : '#2a8bff');
+    scanEl.setAttribute('x', (120 + ((t * 170) % 1100)).toFixed(0)); scanEl.style.opacity = xray ? 1 : 0;
+    // auto tour
+    if (auto) { autoT -= dt; if (autoT <= 0) { autoI = (autoI + 1) % ORDER.length; hoverId = ORDER[autoI]; autoT = 3.2; } T.ry = 7 * Math.sin(t * .35); T.rx = 2.5 * Math.sin(t * .23); }
+    // view damping
+    const k = Math.min(1, dt * 7); for (const key in V) V[key] += (T[key] - V[key]) * k;
+    tilt.style.transform = `translate(${V.tx.toFixed(2)}px,${V.ty.toFixed(2)}px) scale(${V.z.toFixed(4)}) rotateX(${V.rx.toFixed(2)}deg) rotateY(${V.ry.toFixed(2)}deg)`;
+    // details + live values
+    showDetail(locked || hoverId);
+    liveT += dt;
+    if (liveT > .25) {
+      liveT = 0;
+      ORDER.forEach(id => fill(cards[id], id, id === 'bms' || exploded ? 3 : 0));
+      cards.pim.querySelector('.sub').textContent = COMPONENTS.pim.sub2(sim);
+      if (shown) fill(narrow() ? sheet : det, shown, 9);
+      socEl.style.height = sim.soc.toFixed(0) + '%';
     }
   }
 
-  /* ---------- render loop (paused off-screen / hidden tab) ---------- */
   let visible = true, last = performance.now();
-  new IntersectionObserver(es => es.forEach(e => visible = e.isIntersecting), { rootMargin: '100px' }).observe(root);
-  function frame(now) {
-    const dt = Math.min(.05, (now - last) / 1000); last = now;
-    if (visible && !document.hidden) { sim.step(dt); S.update(sim, dt); overlay(dt); scope.draw(sim, dt); }
-    requestAnimationFrame(frame);
-  }
-  requestAnimationFrame(frame);
-  window.__ivx = { S, sim, lock, setFilter, setExploded };
+  new IntersectionObserver(es => es.forEach(e => { visible = e.isIntersecting; }), { rootMargin: '100px' }).observe(root);
+  function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if (visible && !document.hidden) frame(dt); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.__ivx = { sim, lock, setE, setW, setX, setView, zoomTo, wheels: () => wheelAng.slice() };
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

@@ -175,3 +175,104 @@
   .iv-over dl{grid-template-columns:auto auto}
 }
 @media (prefers-reduced-motion:reduce){.iv-load i{animation:none}}
+
+/* =====================================================================
+   REV 6 · X-RAY HERO (fixed render + live overlays)
+   ===================================================================== */
+.h2-wrap{position:relative;width:100%;overflow:hidden;background:#0a0d15}
+.h2-stage{position:absolute;left:0;top:0;width:1189px;height:736px;transform-origin:0 0;perspective:1600px;user-select:none;-webkit-user-select:none}
+.h2-tilt{position:absolute;inset:0;transform-origin:50% 50%;will-change:transform;touch-action:none;cursor:grab}
+.h2-tilt[data-tool="pan"]{cursor:move}.h2-tilt[data-tool="zoom"]{cursor:zoom-in}
+.h2-tilt:active{cursor:grabbing}
+.h2-tilt canvas{position:absolute;left:0;top:0;width:1189px;height:736px;display:block}
+#h2Wire{opacity:0;transition:opacity .4s}
+.h2.wire #h2Wire{opacity:1}
+.h2.wire #h2Canvas{opacity:.14;filter:grayscale(1)}
+#h2Canvas{transition:opacity .4s,filter .4s}
+.h2.noxray #h2Canvas{filter:saturate(.55) brightness(.78)}
+.h2-fx{position:absolute;inset:0;width:1189px;height:736px;overflow:visible;mix-blend-mode:screen}
+.h2-fx .hot{cursor:pointer;mix-blend-mode:normal}
+.h2-fx .hot .hr{fill:none;stroke:#22d3ee;stroke-width:1.6;transform-box:fill-box;transform-origin:center;animation:h2ring 2.2s ease-out infinite}
+.h2-fx .hot .hd{fill:#bff6ff}
+.h2-fx .hot.on .hr{stroke:#fff;stroke-width:2.4}
+@keyframes h2ring{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.5);opacity:0}}
+.h2.wire .h2-fx #h2pack,.h2.wire .h2-fx #h2glows{display:none}
+
+/* live cards drawn over the printed ones */
+.h2c{position:absolute;box-sizing:border-box;padding:8px 10px;border:1px solid rgba(94,200,255,.55);border-radius:8px;
+  background:linear-gradient(180deg,rgba(14,26,40,.985),rgba(9,15,24,.985));box-shadow:0 0 16px rgba(34,211,238,.2);cursor:pointer;color:#e6edf3;transition:border-color .2s,box-shadow .2s}
+.h2c:hover,.h2c.on{border-color:#5ec8ff;box-shadow:0 0 24px rgba(34,211,238,.45)}
+.h2c:focus-visible{outline:2px solid #22d3ee;outline-offset:2px}
+.h2c .hd{display:flex;align-items:center;gap:8px}
+.h2c .ci{flex:none;width:24px;height:24px;display:grid;place-items:center;color:#5ec8ff}
+.h2c .ci svg,.h2-det .ci svg,.h2-sheet .ci svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.h2c b{display:block;font:600 12.5px var(--v-mono);letter-spacing:.06em;color:#f3f8fc;white-space:nowrap}
+.h2c small{display:block;font:500 9.5px/1.25 var(--v-sans);color:#a9b6c4}
+.h2c.big{padding:9px 12px}
+.h2c.big b{font-size:13px}
+.h2c.big small{font-family:var(--v-mono);font-size:9.5px;margin-top:2px;padding-bottom:6px;border-bottom:1px solid rgba(94,200,255,.2)}
+.h2c .mx{display:none;grid-template-columns:auto auto;gap:2px 8px;margin:6px 0 0;font:500 9.5px var(--v-mono)}
+.h2c.big .mx,.h2.exploded .h2c .mx{display:grid}
+.h2c .mx dt{color:#9fb0c2;font-family:var(--v-sans)}
+.h2c .mx dd{margin:0;text-align:right;font-weight:700;color:#e6edf3;white-space:nowrap}
+.h2c .mx dd.cy,.h2-det .mx dd.cy,.h2-sheet .mx dd.cy{color:#22d3ee}
+.h2c .mx dd.ok,.h2-det .mx dd.ok,.h2-sheet .mx dd.ok{color:#34d399}
+.h2c .mx dd.bad,.h2-det .mx dd.bad,.h2-sheet .mx dd.bad{color:#ff4d5e}
+.h2c p{margin:5px 0 0;font:400 9px/1.35 var(--v-sans);color:#b9c5d2}
+.h2c em{display:block;text-align:right;font:600 9px var(--v-mono);letter-spacing:.1em;color:#7d8a99;font-style:normal}
+.h2.exploded .h2c{box-shadow:0 0 22px rgba(34,211,238,.35)}
+
+/* detail panel */
+.h2-det{position:absolute;z-index:6;width:270px;box-sizing:border-box;padding:12px 14px;border:1px solid #5ec8ff;border-radius:10px;cursor:default;
+  background:linear-gradient(180deg,rgba(14,26,40,.97),rgba(8,13,21,.97));box-shadow:0 0 30px rgba(34,211,238,.35),0 18px 40px -16px #000;color:#e6edf3}
+.h2-det[hidden],.h2-sheet[hidden]{display:none}
+.h2-det .dh,.h2-sheet .dh{display:flex;align-items:center;gap:9px;padding-bottom:8px;border-bottom:1px solid rgba(94,200,255,.22)}
+.h2-det .ci,.h2-sheet .ci{color:#5ec8ff;display:grid}
+.h2-det .dh b,.h2-sheet .dh b{display:block;font:600 14px var(--v-mono);letter-spacing:.05em}
+.h2-det .dh small,.h2-sheet .dh small{display:block;font:500 10.5px var(--v-sans);color:#a9b6c4}
+.h2-det .dh em,.h2-sheet .dh em{margin-left:auto;font:600 10px var(--v-mono);color:#7d8a99;font-style:normal;letter-spacing:.1em}
+.h2-det .mx,.h2-sheet .mx{display:grid;grid-template-columns:auto auto;gap:4px 12px;margin:9px 0 0;font:500 11px var(--v-mono)}
+.h2-det .mx dt,.h2-sheet .mx dt{color:#9fb0c2;font-family:var(--v-sans)}
+.h2-det .mx dd,.h2-sheet .mx dd{margin:0;text-align:right;font-weight:600;white-space:nowrap}
+.h2-det p,.h2-sheet p{margin:9px 0 0;font:400 11px/1.45 var(--v-sans);color:#b9c5d2}
+.h2-det .dl,.h2-sheet .dl{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.h2-det .dl a,.h2-sheet .dl a{font:600 10px var(--v-mono);letter-spacing:.08em;text-transform:uppercase;color:#22d3ee;text-decoration:none;border:1px solid rgba(34,211,238,.35);padding:4px 7px;border-radius:4px;background:rgba(34,211,238,.05)}
+.h2-det .dl a:hover,.h2-sheet .dl a:hover{background:rgba(34,211,238,.18);color:#fff}
+.h2-det .df,.h2-sheet .df{display:flex;justify-content:space-between;gap:8px;margin-top:9px;font:600 9.5px var(--v-mono);letter-spacing:.14em;color:#5b6878}
+.h2-det .df button,.h2-sheet .df button{all:unset;cursor:pointer;color:#8593a3}
+.h2-det .df button:hover,.h2-sheet .df button:hover{color:#22d3ee}
+.h2-det .df .lk,.h2-sheet .df .lk{color:#ff6a1a}
+.h2-det .ds,.h2-sheet .ds{margin-top:5px;font:500 9px var(--v-mono);letter-spacing:.1em;text-transform:uppercase;color:#5b6878}
+
+/* toolbar (in the render, same place as the printed one) */
+.h2-tb-s{position:absolute;inset:0;pointer-events:none;z-index:7}
+.h2-tb-s .tg{position:absolute;height:57px;display:flex;border:1.5px solid #2a3646;background:#0b0f16;pointer-events:auto}
+.h2-tb .tg button{all:unset;cursor:pointer;flex:1 1 auto;position:relative;text-align:center;font:600 19px var(--v-mono);letter-spacing:.16em;text-transform:uppercase;color:#8593a3;border-right:1.5px solid #2a3646;transition:color .15s,background .15s}
+.h2-tb .tg button:last-child{border-right:0}
+.h2-tb .tg button:hover{color:#e6edf3;background:rgba(34,211,238,.06)}
+.h2-tb .tg button[aria-pressed="true"]{color:#22d3ee;background:rgba(34,211,238,.07)}
+.h2-tb .tg button[aria-pressed="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1.5px;height:3px;background:#22d3ee;box-shadow:0 0 12px #22d3ee}
+.h2-tb .tg button:focus-visible{outline:2px solid #22d3ee;outline-offset:-3px}
+.h2-tb-s .tg button{display:flex;align-items:center;justify-content:center}
+.h2-tb-m{display:none}
+
+/* vehicle overview (in the render) */
+.h2-over{position:absolute;left:945px;top:596px;width:227px;height:132px;box-sizing:border-box;z-index:5;padding:11px 13px;border:1.5px solid rgba(94,200,255,.65);border-radius:10px;
+  background:linear-gradient(180deg,rgba(14,28,44,.985),rgba(8,15,24,.985));box-shadow:0 0 20px rgba(34,211,238,.25)}
+.h2-over h3{margin:0 0 6px;font:600 13px var(--v-sans);color:#f1f6fb}
+.h2-over .ov-b{display:grid;grid-template-columns:44px 1fr 8px;gap:10px;align-items:center}
+.h2-over .ov-car{width:44px;height:78px}
+.h2-over dl{display:grid;grid-template-columns:auto auto;gap:4px 8px;margin:0;font:500 10.5px var(--v-sans);color:#b9c5d2}
+.h2-over dd{margin:0;text-align:right;font:600 10.5px var(--v-mono);color:#e6edf3}
+.h2-over .ov-soc{position:relative;width:8px;height:78px;border-radius:4px;background:#1a2433;overflow:hidden}
+.h2-over .ov-soc i{position:absolute;left:0;right:0;bottom:0;height:78%;background:linear-gradient(0deg,#16a34a,#34d399);box-shadow:0 0 10px rgba(52,211,153,.6);transition:height .6s}
+
+/* narrow screens: toolbar above the render, details in a sheet below */
+.h2-sheet{margin:0;padding:14px 16px;border-top:1px solid var(--v-line2);background:#0b0e14}
+@media (max-width:760px){
+  .h2-tb-m{display:flex;flex-wrap:wrap;gap:6px;padding:10px;border-bottom:1px solid var(--v-line2);background:#0b0e14}
+  .h2-tb-m .tg{display:flex;border:1px solid #2a3646;background:#0b0f16}
+  .h2-tb-m .tg button{font-size:10px;letter-spacing:.1em;padding:8px 9px}
+  .h2-tb-s{display:none}
+}
+@media (prefers-reduced-motion:reduce){.h2-fx .hot .hr{animation:none}}

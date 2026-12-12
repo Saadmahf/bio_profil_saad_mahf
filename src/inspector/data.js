@@ -65,7 +65,7 @@ export const COMPONENTS = {
   sus: {
     name: 'Suspension', sub: 'Adaptive Control', code: 'T.07', icon: 'spring', group: 'Chassis & suspension',
     desc: 'Four corners with coil springs over adaptive dampers and lower wishbones; damping set by the chassis controller from ride-height and speed.',
-    metrics: s => [['Layout', 'MacPherson F · multi-link R', ''], ['Damping', run(s) ? (s.kmh > 90 ? 'SPORT · firm' : 'COMFORT') : 'PARK', 'cy'], ['Vehicle speed', s.kmh.toFixed(0) + ' km/h', 'cy'], ['Ride height', run(s) && s.kmh > 110 ? '−15 mm (aero)' : 'nominal', '']],
+    metrics: s => [['Layout', 'MacPherson / multi-link', ''], ['Damping', run(s) ? (s.kmh > 90 ? 'SPORT · firm' : 'COMFORT') : 'PARK', 'cy'], ['Vehicle speed', s.kmh.toFixed(0) + ' km/h', 'cy'], ['Ride height', run(s) && s.kmh > 110 ? '−15 mm (aero)' : 'nominal', '']],
     links: [P('ev-twin', 'EV digital twin'), P('rnd', 'R&D 2026')],
     box: [232, 566, 150], grow: 'u', align: 'l'
   }
