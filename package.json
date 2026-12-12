@@ -5,5 +5,5 @@
   "scripts": {
     "build:inspector": "esbuild src/inspector/main.js --bundle --minify --format=iife --target=es2019 --outfile=assets/js/inspector.bundle.js --legal-comments=eof"
   },
-  "devDependencies": { "esbuild": "^0.24.0" }
+  "devDependencies": { "esbuild": "^0.24.0", "three": "0.149.0" }
 }

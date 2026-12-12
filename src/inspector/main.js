@@ -1,20 +1,20 @@
 /* ---------------------------------------------------------------------
    EV-ARCH / REV 4 · 3D // INTERACTIVE INSPECTOR — UI wiring.
-   Grid T.01–T.08 ↔ render focus ↔ telemetry ↔ scope, toolbar, labels, tooltip.
+   Grid T.01–T.08 ↔ 3D focus ↔ telemetry ↔ scope, toolbar, labels, tooltip.
    --------------------------------------------------------------------- */
 import { createScope } from './scope.js';
 import { createSim } from './sim.js';
-import { createRender } from './render.js';
+import { createScene } from './scene.js';
 import { COMPONENTS, DOMAINS, DOMAIN_BY_ID } from './data.js';
 
 function boot() {
   const root = document.getElementById('inspector'); if (!root) return;
   const $ = s => root.querySelector(s), $$ = s => [...root.querySelectorAll(s)];
-  const view = $('#inspView');
+  const view = $('#inspView'), canvas = $('#inspCanvas');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const sim = createSim();
-  const S = createRender(view);   // the render is the vehicle view for every tool
+  const S = createScene(view, canvas);   // real 3D car styled like the X-ray render
   let focusIds = DOMAIN_BY_ID.T03.comps, focusFlows = DOMAIN_BY_ID.T03.flows;
   const thdEl = $('#inspThd');
   const scope = createScope($('#inspScope'), $('#inspFft'), thd => { thdEl.textContent = 'THD ' + thd.toFixed(1) + ' %'; });
@@ -104,6 +104,8 @@ function boot() {
     });
   }
 
+  const axes = ['X', 'Y', 'Z'].map(k => ({ k, el: $('#ax' + k) }));
+
   /* ---------- tooltip ---------- */
   const tip = $('#inspTip'); let tipId = null, tipAt = null, tipT = 0;
   function fillTip() {
@@ -138,6 +140,7 @@ function boot() {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     if (visible && !document.hidden) {
       sim.step(dt); S.update(sim, dt); scope.draw(sim, dt);
+      axes.forEach(a => { const p = S.projectAxis(a.k); a.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`; });
       placeCallouts(now / 1000);
       teleT += dt; if (teleT > .15) { teleT = 0; paintTele(); paintCallouts(); if (tipId) { fillTip(); } }
       if (tipId && locked === tipId && !tipAt) { /* keep last position */ }

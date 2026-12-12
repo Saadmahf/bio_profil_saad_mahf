@@ -14,8 +14,8 @@ projects/bms.html              BMS supervisor (Stateflow chart + logged run repl
 projects/six-step.html         Six-step PMSM Simulink results (Kwon, Kim & Sul)
 projects/bms-hil.html          L.06 BMS hardware-in-the-loop bench: PIC firmware, PC plant, fault injection, automated tests
 projects/rnd.html              R&D 2026: DC-link estimator, SSCC, RL tuning, sensorless IPMSM, validation platform, OBC
-src/inspector/*.js             hero: EV-ARCH / REV 4 inspector (render engine, sim, scope/FFT, UI)
-assets/img/ev-xray-render.jpg  vehicle render + render-cut-*.png, render-holes.png, render-edges.png layers
+src/inspector/*.js             hero: EV-ARCH / REV 4 · 3D inspector (three.js scene, sim, scope/FFT, UI)
+assets/models/ev-car.glb       car body, see credits below
 assets/js/inspector.bundle.js  built bundle of src/inspector (npm i && npm run build:inspector)
 assets/css/inspector.css       inspector styles (always-dark instrument panel)
 assets/js/lab/core.js          physics: IPMSM, MTPA/flux weakening, modulators, waveform synthesis, DC link, FFT
@@ -32,3 +32,10 @@ assets/data/                   data exported from the MATLAB projects and the th
 All numbers in the simulations are illustrative engineering values. No OEM data or limits are used.
 
 Live site: https://saadmahf.github.io/bio_profil_saad_mahf/
+
+## Credits
+
+3D car body: "Car Concept" from the Khronos glTF Sample Assets, licensed CC-BY 4.0
+(https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept), itself based on a
+public-domain model by Unity Fan. Changes: interior and textures/logos removed, geometry simplified and
+compressed, all materials replaced (X-ray styling). Khronos logos and trademarks are not used.
