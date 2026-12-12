@@ -89,6 +89,32 @@
 .insp-nowebgl{display:none;position:absolute;inset:0;place-content:center;text-align:center;color:var(--i-muted);font-size:12px;padding:24px}
 .no-webgl .insp-nowebgl{display:grid}
 
+/* RENDER view (illustration) ⇄ 3D model */
+.insp-render{position:absolute;inset:0;z-index:1;transition:opacity .45s ease;cursor:grab;touch-action:pan-y;
+  }
+.insp-render img{position:absolute;display:block;user-select:none;pointer-events:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent),linear-gradient(180deg,transparent,#000 6%,#000 92%,transparent);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent),linear-gradient(180deg,transparent,#000 6%,#000 92%,transparent);mask-composite:intersect}
+.insp-render-ov{position:absolute;pointer-events:none;overflow:visible}
+.insp-view canvas{transition:opacity .45s ease}
+.insp-view.is-render canvas{opacity:0;pointer-events:none}
+.insp-view.is-3d .insp-render{opacity:0;pointer-events:none}
+.insp-view.is-render .insp-ax{display:none}
+.rr ellipse{fill:none;stroke:transparent;stroke-width:2;transition:stroke .25s}
+.rr.on .rr-i{stroke:rgba(34,211,238,.55);stroke-dasharray:6 7;animation:idash 1.6s linear infinite}
+.rr.hl .rr-i{stroke:var(--i-or);stroke-dasharray:none;filter:drop-shadow(0 0 6px rgba(255,106,26,.9))}
+.rr.hl .rr-o{stroke:rgba(255,106,26,.35)}
+.ra-d{fill:var(--i-ink);filter:drop-shadow(0 0 4px rgba(255,255,255,.8))}
+.ra-h{fill:none;stroke:var(--i-cy);stroke-width:1.5}
+.rf-p{fill:none;stroke:none}
+.rf-b.can{fill:#00e5ff;filter:drop-shadow(0 0 6px #00e5ff)}
+.rf-b.hv,.rf-b.ph{fill:#ff8a3d;filter:drop-shadow(0 0 7px #ff6600)}
+.insp-lbl.rnd{background:rgba(12,16,22,.94);padding:6px 9px 6px;border:1px solid rgba(230,237,243,.12);border-bottom:1px solid rgba(230,237,243,.55);white-space:normal;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.insp-lbl.rnd.acc{border-bottom-color:var(--i-or)}
+.insp-lbl.rnd.r{text-align:left}
+.insp-lbl.rnd.dim{opacity:.62}
+.insp-lbl.rnd{white-space:nowrap}
+
 /* tooltip */
 .insp-tip{position:absolute;left:0;top:0;z-index:5;width:272px;background:rgba(13,17,23,.96);border:1px solid var(--i-line2);border-left:2px solid var(--i-or);box-shadow:0 16px 40px rgba(0,0,0,.5);padding:11px 12px 9px;pointer-events:none;backdrop-filter:blur(6px)}
 .insp-tip .tt-h b{display:block;font:700 12px var(--i-mono);letter-spacing:.12em;color:var(--i-ink)}
