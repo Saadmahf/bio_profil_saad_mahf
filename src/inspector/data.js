@@ -8,37 +8,37 @@ export const COMPONENTS = {
   bat: {
     name: 'HV BATTERY', code: '96S 14P · 400 V class · 72 kWh',
     desc: 'Traction energy store under the floor: 12 modules on two rows, busbars to the main contactors and the HV connector.',
-    domain: 'T02',
+    domain: 'T02', callout: { at: [-1.05, .95], lines: () => ['96S 14P · 400 V class · 72 kWh'] },
     params: s => [['Pack voltage', s.vpack.toFixed(1) + ' V'], ['Pack current', s.ipack.toFixed(1) + ' A'], ['SOC', s.soc.toFixed(1) + ' %']]
   },
   bms: {
     name: 'BMS', code: 'SOC · SOH · CONTACTORS',
     desc: 'Reads every cell voltage and temperature, estimates SOC / SOH and drives the precharge and main contactors.',
-    domain: 'T03',
+    domain: 'T03', accent: true, callout: { at: [-1.1, -.72], lines: s => [`<em>ACTIVE</em> · SOC ${s.soc.toFixed(1)} %`, 'SOH 96.2 %', 'CONTACTORS: ' + (s.mode === 'CHARGE' ? 'CHARGE PATH' : 'CLOSED')] },
     params: s => [['Contactors', s.mode === 'CHARGE' ? 'CHARGE PATH CLOSED' : 'MAIN CLOSED'], ['Cell ΔV', s.dv.toFixed(0) + ' mV'], ['Max cell temp', s.tcell.toFixed(1) + ' °C']]
   },
   vcu: {
     name: 'VCU', code: 'MASTER CONTROLLER',
     desc: 'Arbitrates the driver torque request, energy management and vehicle states. Master node of the CAN network.',
-    domain: 'T05',
+    domain: 'T05', callout: { at: [.15, -1.25], lines: () => ['MASTER CONTROLLER'] },
     params: s => [['Vehicle state', s.mode === 'CHARGE' ? 'CHARGING' : 'READY · ' + s.mode], ['Torque request', s.tq.toFixed(0) + ' Nm'], ['Task cycle', '10 ms']]
   },
   can: {
     name: 'CAN / CAN-FD', code: 'VCU · BMS · MCU',
     desc: 'Arbitration at 500 kbit/s, data phase at 5 Mbit/s. Carries torque commands, power limits and diagnostics.',
-    domain: 'T06',
+    domain: 'T06', callout: { at: [-.55, -1.25], lines: s => ['VCU · BMS · MCU · ' + s.busload.toFixed(0) + ' %'] },
     params: s => [['Bus load', s.busload.toFixed(0) + ' %'], ['Frames / s', s.fps.toFixed(0)], ['Error frames', '0']]
   },
   pim: {
     name: 'INVERTER / PIM', code: 'SPWM · SVPWM · 6-STEP',
     desc: 'Turns the DC bus into three-phase voltages for the motor. The DC-link capacitor absorbs the switching ripple.',
-    domain: 'T04',
+    domain: 'T04', callout: { at: [1.05, -1.05], lines: s => [(s.strat === '6-STEP' ? '6-STEP' : s.strat + ' 10 kHz') + ' · 6-step ready'] },
     params: s => [['Modulation', s.strat + ' · M ' + s.m.toFixed(2)], ['Switching freq.', s.strat === '6-STEP' ? '6 × f_e' : '10 kHz'], ['DC-link ripple', s.ripple.toFixed(2) + ' V pk-pk']]
   },
   mot: {
     name: 'IPMSM', code: 'FOC · 140 kW · FLUX WEAKENING',
     desc: 'Interior permanent-magnet machine: magnet + reluctance torque, flux weakening above base speed.',
-    domain: 'T04',
+    domain: 'T04', callout: { at: [1.05, .95], lines: s => ['FOC · 140 kW · FLUX WEAKENING', s.rpm.toFixed(0) + ' rpm · ' + s.tq.toFixed(0) + ' Nm'] },
     params: s => [['Speed', s.rpm.toFixed(0) + ' rpm'], ['Torque', s.tq.toFixed(0) + ' Nm'], ['i_d / i_q', `${s.id.toFixed(0)} / ${s.iq.toFixed(0)} A`]]
   }
 };
