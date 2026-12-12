@@ -6,20 +6,20 @@
 /** Component ids used across the scene, labels, tooltips and domains. */
 export const COMPONENTS = {
   bat: {
-    name: 'HV BATTERY', code: '96S 14P · 400 V class · 72 kWh',
-    desc: 'Traction energy store under the floor: 12 modules on two rows, busbars to the main contactors and the HV connector.',
+    name: 'HV BATTERY', code: 'High Voltage Battery Pack · 96S 14P · 400 V class · 72 kWh',
+    desc: 'Modular Li-ion cells in a structural, crash-tested housing, joined by high-power busbars.',
     domain: 'T02', callout: { at: [-1.05, .95], lines: () => ['96S 14P · 400 V class · 72 kWh'] },
     params: s => [['Pack voltage', s.vpack.toFixed(1) + ' V'], ['Pack current', s.ipack.toFixed(1) + ' A'], ['SOC', s.soc.toFixed(1) + ' %']]
   },
   bms: {
-    name: 'BMS', code: 'SOC · SOH · CONTACTORS',
-    desc: 'Reads every cell voltage and temperature, estimates SOC / SOH and drives the precharge and main contactors.',
+    name: 'BMS', code: 'Battery Management System · T.03',
+    desc: 'Thermal control and active balancing of the 96S cells, CAN-FD monitoring, safety-contactor management.',
     domain: 'T03', accent: true, callout: { at: [-1.1, -.72], lines: s => [`<em>ACTIVE</em> · SOC ${s.soc.toFixed(1)} %`, 'SOH 96.2 %', 'CONTACTORS: ' + (s.mode === 'CHARGE' ? 'CHARGE PATH' : 'CLOSED')] },
-    params: s => [['Contactors', s.mode === 'CHARGE' ? 'CHARGE PATH CLOSED' : 'MAIN CLOSED'], ['Cell ΔV', s.dv.toFixed(0) + ' mV'], ['Max cell temp', s.tcell.toFixed(1) + ' °C']]
+    params: s => [['SOC | SOH', s.soc.toFixed(1) + ' % | 96.2 %'], ['Contactors', s.mode === 'CHARGE' ? 'CHARGE PATH CLOSED' : 'MAIN CLOSED'], ['Max cell temp', s.tcell.toFixed(1) + ' °C']]
   },
   vcu: {
-    name: 'VCU', code: 'MASTER CONTROLLER',
-    desc: 'Arbitrates the driver torque request, energy management and vehicle states. Master node of the CAN network.',
+    name: 'VCU', code: 'Vehicle Control Unit · 32-bit automotive MCU',
+    desc: 'Supervises the whole traction chain: torque management and energy arbitration. Master node of the CAN-FD network.',
     domain: 'T05', callout: { at: [.15, -1.25], lines: () => ['MASTER CONTROLLER'] },
     params: s => [['Vehicle state', s.mode === 'CHARGE' ? 'CHARGING' : 'READY · ' + s.mode], ['Torque request', s.tq.toFixed(0) + ' Nm'], ['Task cycle', '10 ms']]
   },
@@ -30,14 +30,14 @@ export const COMPONENTS = {
     params: s => [['Bus load', s.busload.toFixed(0) + ' %'], ['Frames / s', s.fps.toFixed(0)], ['Error frames', '0']]
   },
   pim: {
-    name: 'INVERTER / PIM', code: 'SPWM · SVPWM · 6-STEP',
-    desc: 'Turns the DC bus into three-phase voltages for the motor. The DC-link capacitor absorbs the switching ripple.',
-    domain: 'T04', callout: { at: [1.05, -1.05], lines: s => [(s.strat === '6-STEP' ? '6-STEP' : s.strat + ' 10 kHz') + ' · 6-step ready'] },
-    params: s => [['Modulation', s.strat + ' · M ' + s.m.toFixed(2)], ['Switching freq.', s.strat === '6-STEP' ? '6 × f_e' : '10 kHz'], ['DC-link ripple', s.ripple.toFixed(2) + ' V pk-pk']]
+    name: 'INVERTER / PIM', code: 'Power Integration Module · SVPWM 12 kHz · 6-step',
+    desc: 'Three-phase DC/AC conversion, IGBT / SiC gate drive and phase-current control.',
+    domain: 'T04', callout: { at: [1.05, -1.05], lines: s => [(s.strat === '6-STEP' ? '6-STEP' : s.strat + ' 12 kHz') + ' · 6-step'] },
+    params: s => [['Modulation', s.strat + ' · M ' + s.m.toFixed(2)], ['Switching freq.', s.strat === '6-STEP' ? '6 × f_e' : '12 kHz'], ['DC-link ripple', s.ripple.toFixed(2) + ' V pk-pk']]
   },
   mot: {
-    name: 'IPMSM', code: 'FOC · 140 kW · FLUX WEAKENING',
-    desc: 'Interior permanent-magnet machine: magnet + reluctance torque, flux weakening above base speed.',
+    name: 'IPMSM', code: 'Interior Permanent Magnet Synchronous Motor · FOC · 140 kW',
+    desc: 'Permanent-magnet traction motor, 310 Nm peak torque, flux weakening at high speed.',
     domain: 'T04', callout: { at: [1.05, .95], lines: s => ['FOC · 140 kW · FLUX WEAKENING', s.rpm.toFixed(0) + ' rpm · ' + s.tq.toFixed(0) + ' Nm'] },
     params: s => [['Speed', s.rpm.toFixed(0) + ' rpm'], ['Torque', s.tq.toFixed(0) + ' Nm'], ['i_d / i_q', `${s.id.toFixed(0)} / ${s.iq.toFixed(0)} A`]]
   }

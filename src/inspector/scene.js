@@ -21,6 +21,7 @@ export const PAL = {
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const smooth = x => x * x * (3 - 2 * x);
+const reduceMotion = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function createScene(viewEl, canvas) {
   /* ---------- renderer, camera, controls ---------- */
@@ -104,13 +105,13 @@ export function createScene(viewEl, canvas) {
     };
     return mat;
   };
-  const PAINT_OP = .58;
-  const bodyMat = track(patch(new THREE.MeshPhysicalMaterial({ color: 0x0d1218, metalness: .75, roughness: .2, clearcoat: 1, clearcoatRoughness: .06, envMapIntensity: 1.35, transparent: true, opacity: PAINT_OP, depthWrite: false, side: THREE.FrontSide }), true));
+  const PAINT_OP = .3;
+  const bodyMat = track(patch(new THREE.MeshPhysicalMaterial({ color: 0x1b2532, metalness: .6, roughness: .14, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.2, transparent: true, opacity: PAINT_OP, depthWrite: false, side: THREE.FrontSide }), true));
   const paint = new THREE.Mesh(shellGeo, bodyMat); paint.renderOrder = 3; body.add(paint);
   // fresnel rim layer (edge light, scan band)
   const glassMat = track(new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.FrontSide, blending: THREE.AdditiveBlending,
-    uniforms: { col: { value: new THREE.Color(0x9fdcff) }, scol: { value: new THREE.Color(PAL.cyan) }, base: { value: 0 }, rim: { value: .22 }, scan: { value: 0 }, fade: { value: 1 }, uBodyY: { value: 0 } },
+    uniforms: { col: { value: new THREE.Color(0xbff4ff) }, scol: { value: new THREE.Color(0x00e5ff) }, base: { value: 0 }, rim: { value: .5 }, scan: { value: 0 }, fade: { value: 1 }, uBodyY: { value: 0 } },
     vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; vN = normalize(mat3(modelMatrix)*normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix*viewMatrix*w; }',
     fragmentShader: `uniform vec3 col; uniform vec3 scol; uniform float base; uniform float rim; uniform float scan; uniform float fade; uniform float uBodyY; varying vec3 vN; varying vec3 vV; varying vec3 vW;
       void main(){ vec3 lp = vW - vec3(0., uBodyY, 0.);
@@ -132,7 +133,7 @@ export function createScene(viewEl, canvas) {
   const contMat = track(new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: .4, depthWrite: false }));
   const contours = new THREE.LineSegments(contGeo, contMat); body.add(contours);
   // Design lines: windows, belt / character line, door cuts, arch trims
-  const trim = lineMat(0xc9d6e3, .35), trimSoft = lineMat(0xc9d6e3, .16);
+  const trim = lineMat(0xeaf8ff, .72), trimSoft = lineMat(0x00e5ff, .45), trimFaint = lineMat(0xeaf8ff, .22);
   const sidePt = (u, y, side) => { const r = ring(u); let best = r[0], bd = 9; r.forEach(p => { if (Math.sign(p[2]) === side && Math.abs(p[1] - y) < bd) { bd = Math.abs(p[1] - y); best = p; } }); return V3(best[0], best[1], best[2] * 1.002); };
   [1, -1].forEach(side => {
     const win = [], belt = [], ch = [];
@@ -143,9 +144,12 @@ export function createScene(viewEl, canvas) {
     body.add(new THREE.Line(track(new THREE.BufferGeometry().setFromPoints(belt)), trimSoft));
     for (let u = .14; u <= .88; u += .01) ch.push(sidePt(u, .62, side));
     body.add(new THREE.Line(track(new THREE.BufferGeometry().setFromPoints(ch)), trimSoft));
-    [.42, .62, .79].forEach(u => { const d = []; for (let y = .24; y <= .95; y += .03) d.push(sidePt(u, y, side)); body.add(new THREE.Line(track(new THREE.BufferGeometry().setFromPoints(d)), trimSoft)); });
+    [.42, .62, .79].forEach(u => { const d = []; for (let y = .24; y <= .95; y += .03) d.push(sidePt(u, y, side)); body.add(new THREE.Line(track(new THREE.BufferGeometry().setFromPoints(d)), trimFaint)); });
+    const sill = []; for (let u = .16; u <= .84; u += .01) sill.push(sidePt(u, .25, side)); body.add(new THREE.Line(track(new THREE.BufferGeometry().setFromPoints(sill)), trimSoft));
     WHEEL_X.forEach(wx => { const a = []; for (let k = 0; k <= 40; k++) { const t = Math.PI * (k / 40); const x = wx + ARCH_R * Math.cos(t), y = WHEEL_Y + ARCH_R * Math.sin(t); const u = (x - L0) / (L1 - L0); a.push(V3(x, y, side * HW(u) * .985)); } body.add(new THREE.Line(track(new THREE.BufferGeometry().setFromPoints(a)), trim)); });
   });
+  // roof / hood / boot centre line
+  body.add(new THREE.Line(track(new THREE.BufferGeometry().setFromPoints(G.map(r => V3(r[NR / 4][0], r[NR / 4][1] + .002, 0)))), trim));
   // Wheel-well liners: dark half-tubes behind each arch cut-out
   const linerGeo = track(new THREE.CylinderGeometry(ARCH_R - .005, ARCH_R - .005, .36, 48, 1, true)); linerGeo.rotateX(-Math.PI / 2);
   const linerMat = track(new THREE.MeshStandardMaterial({ color: 0x07090c, roughness: .95, metalness: 0, side: THREE.DoubleSide, transparent: true, opacity: .97, envMapIntensity: .05 }));
@@ -157,8 +161,10 @@ export function createScene(viewEl, canvas) {
   [1, -1].forEach(side => {
     const hl = []; for (let k = 0; k <= 12; k++) { const u = .012 + k * .0055; const p = sidePt(u, .6 - k * .003, side); p.z *= .98; hl.push(p); }
     body.add(new THREE.Line(track(new THREE.BufferGeometry().setFromPoints(hl)), ledMat));
-    glow(0xbfe9ff, .32, hl[6]).material.opacity = .7;
+    glow(0xd8f6ff, .36, hl[6]).material.opacity = .85;
   });
+  const fb = []; for (let k = 0; k <= 30; k++) { const z = -.62 + k * .0413; fb.push(V3(L0 + .07 + Math.pow(Math.abs(z), 2) * .25, .44, z)); }
+  body.add(new THREE.Line(track(new THREE.BufferGeometry().setFromPoints(fb)), ledMat));
   const tl = []; for (let k = 0; k <= 30; k++) { const z = -.78 + k * .052; tl.push(V3(L1 - .045 + Math.abs(z) * .04, .86, z)); }
   body.add(new THREE.Line(track(new THREE.BufferGeometry().setFromPoints(tl)), track(new THREE.LineBasicMaterial({ color: 0xff3344 }))));
   glow(0xff2a3a, .3, V3(L1, .86, .5)).material.opacity = .6; glow(0xff2a3a, .3, V3(L1, .86, -.5)).material.opacity = .6;
@@ -229,43 +235,51 @@ export function createScene(viewEl, canvas) {
     const mat = reg(c, std(color, emissive, op)); const r = boxWithEdges(c.g, size, p, mat, edge, edgeOp); reg(c, r.edges.material, true); return r;
   }
 
-  // ---- HV BATTERY: dark tray + 2 × 8 orange modules + copper busbars + HV connector
-  const bat = comp('bat', V3(-.05, .27, 0), V3(0, .05, 0), V3(-.35, .08, .68));
-  { const trayMat = reg(bat, std(0x161a20, 0x000000, .9, { metalness: .7, roughness: .4 })); const tr = boxWithEdges(bat.g, [1.94, .1, 1.36], [.02, -.03, 0], trayMat, PAL.orange, .5); reg(bat, tr.edges.material, true);
-    for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) { const r = part(bat, [.215, .11, .58], [-.8 + i * .235, .03, j ? .31 : -.31], 0xe8771f, PAL.orange, .97, 0x7a3208, .9); r.mesh.material.roughness = .5; r.mesh.material.metalness = .1; r.mesh.material.emissiveIntensity = .3; }
-    [-.31, .31].forEach(z => part(bat, [1.78, .012, .045], [.02, .09, z], PAL.copper, PAL.copper, .98, 0xffd2a8, .5));
-    part(bat, [.08, .09, .36], [1.03, .03, 0], 0x22140a, PAL.orange, .98, PAL.copper, 1);
-    hitBox(bat, [2.0, .2, 1.4], [.02, 0, 0]); }
-  // ---- BMS: green PCB with chips, orange frame
-  const bms = comp('bms', V3(-1.12, .43, -.3), V3(-.25, .8, -.45), V3(0, .04, 0));
-  { part(bms, [.44, .02, .3], [0, 0, 0], 0x0f5132, 0x1fa36b, .98, PAL.orange, 1).mesh.material.emissiveIntensity = .45;
-    [[-.1, -.06, .12], [.07, -.06, .07], [-.1, .07, .07], [.1, .07, .08]].forEach(([x, z, w]) => part(bms, [w, .025, w], [x, .022, z], 0x0b0f14, 0x22d3ee, .98, 0x55606e, .7));
-    part(bms, [.05, .045, .22], [.215, .02, 0], 0x11161d, PAL.cyan, .98, PAL.muted, .8);
-    const frame = boxWithEdges(bms.g, [.5, .09, .36], [0, .03, 0], reg(bms, std(0xff6a1a, PAL.orange, .06)), PAL.orange, 1); reg(bms, frame.edges.material, true);
-    hitBox(bms, [.5, .14, .36], [0, .03, 0]); }
-  // ---- VCU: translucent purple module, glowing
-  const vcu = comp('vcu', V3(-.35, .62, 0), V3(-.35, .9, .35), V3(0, .07, 0));
-  { const m = part(vcu, [.42, .1, .3], [0, 0, 0], 0x6d4bd8, PAL.violet, .78, 0xc4b5fd, 1); m.mesh.material.emissiveIntensity = .9;
-    for (let k = 0; k < 7; k++) part(vcu, [.012, .03, .012], [.22, 0, -.09 + k * .03], 0xcccccc, PAL.violet, .95, PAL.violet, .5);
-    glow(0xa78bfa, .9, V3(0, 0, 0), vcu.g).scale.set(.9, .5, 1);
-    hitBox(vcu, [.48, .18, .36], [0, 0, 0]); }
+  // ---- HV BATTERY: grey assembly housing + 8 × 4 glowing orange cell blocks + copper busbars
+  const bat = comp('bat', V3(-.05, .27, 0), V3(0, .05, 0), V3(-.35, .08, .66));
+  { const trayMat = reg(bat, std(0x2a3340, 0x000000, .55, { metalness: .7, roughness: .35 })); const tr = boxWithEdges(bat.g, [1.98, .14, 1.32], [.02, -.01, 0], trayMat, 0xc9d6e3, .6); reg(bat, tr.edges.material, true);
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) { const r = part(bat, [.205, .1, .27], [-.8 + i * .235, .03, -.45 + j * .3], 0xd9661c, 0xff6600, .97, 0xffb27a, .7); r.mesh.material.roughness = .6; r.mesh.material.metalness = 0; r.mesh.material.envMapIntensity = .15; r.mesh.material.emissiveIntensity = .3; }
+    [-.3, 0, .3].forEach(z => part(bat, [1.78, .012, .035], [.02, .086, z], PAL.copper, PAL.copper, .98, 0xffd2a8, .5));
+    part(bat, [.08, .09, .36], [1.03, .03, 0], 0x3a2008, 0xff6600, .98, PAL.copper, 1);
+    hitBox(bat, [2.0, .2, 1.36], [.02, 0, 0]); }
+  // ---- BMS: green controller board on top of the pack, chips + glowing micro-traces
+  const bms = comp('bms', V3(-.62, .46, .3), V3(-.25, .8, -.45), V3(0, .04, 0));
+  { const pcb = part(bms, [.5, .022, .36], [0, 0, 0], 0x0f5a36, 0x1fa36b, .98, 0x3ee08f, .9); pcb.mesh.material.emissiveIntensity = .5;
+    [[-.02, 0, .12], [-.17, -.1, .06], [-.17, .1, .06], [.15, -.11, .07], [.15, .1, .05], [.06, .12, .04]].forEach(([x, z, w]) => part(bms, [w, .022, w], [x, .022, z], 0x0b0f14, 0x22d3ee, .98, 0x8a96a4, .7));
+    part(bms, [.04, .045, .26], [.24, .02, 0], 0x11161d, PAL.cyan, .98, PAL.muted, .8);
+    const tr = [];
+    const T = (pts) => { for (let k = 0; k < pts.length - 1; k++) tr.push(V3(pts[k][0], .013, pts[k][1]), V3(pts[k + 1][0], .013, pts[k + 1][1])); };
+    T([[-.08, 0], [-.12, 0], [-.12, -.1], [-.14, -.1]]); T([[-.08, .03], [-.13, .03], [-.13, .1], [-.14, .1]]); T([[.04, 0], [.09, 0], [.09, -.11], [.115, -.11]]);
+    T([[.04, .04], [.12, .04], [.12, .1], [.125, .1]]); T([[.19, -.11], [.22, -.11], [.22, -.06]]); T([[-.02, .06], [-.02, .1], [.04, .12]]); T([[-.2, -.14], [.2, -.14]]); T([[-.2, .155], [.2, .155]]);
+    const half = tr.length / 2 | 0;
+    bms.g.add(new THREE.LineSegments(track(new THREE.BufferGeometry().setFromPoints(tr.slice(0, half - half % 2))), reg(bms, lineMat(0x22d3ee, .95), true)));
+    bms.g.add(new THREE.LineSegments(track(new THREE.BufferGeometry().setFromPoints(tr.slice(half - half % 2))), reg(bms, lineMat(0xff8a3d, .95), true)));
+    glow(0x3ee08f, .5, V3(0, .03, 0), bms.g).material.opacity = .45;
+    hitBox(bms, [.54, .14, .4], [0, .03, 0]); }
+  // ---- VCU: violet / cyan module at the centre console
+  const vcu = comp('vcu', V3(-.22, .76, 0), V3(-.35, .9, .35), V3(0, .07, 0));
+  { const m = part(vcu, [.36, .1, .26], [0, 0, 0], 0x2a1f4d, PAL.violet, .9, 0x00e5ff, 1); m.mesh.material.emissiveIntensity = .7; m.mesh.material.metalness = .5;
+    part(vcu, [.2, .012, .14], [0, .056, 0], 0x0b0f14, 0x00e5ff, .98, 0x00e5ff, .8);
+    for (let k = 0; k < 7; k++) part(vcu, [.012, .03, .012], [.19, 0, -.09 + k * .03], 0xcccccc, PAL.violet, .95, 0x00e5ff, .5);
+    glow(0xa78bfa, .6, V3(0, 0, 0), vcu.g).scale.set(.6, .35, 1);
+    hitBox(vcu, [.42, .18, .32], [0, 0, 0]); }
   // ---- CAN junction (gateway splice)
-  const can = comp('can', V3(-.8, .56, .36), V3(.05, 1.15, 0), V3(0, .04, 0));
-  { part(can, [.1, .05, .1], [0, 0, 0], 0x1a1530, PAL.violet, .95, PAL.sky, 1); hitBox(can, [.2, .14, .2], [0, 0, 0]); }
-  // ---- INVERTER / PIM: metallic housing, fins, DC-link caps
-  const pim = comp('pim', V3(1.02, .6, 0), V3(.35, .95, 0), V3(0, .15, 0));
-  { const h = part(pim, [.5, .18, .56], [0, 0, 0], 0x5f6874, 0x000000, .96, 0xc9d6e3, .8); h.mesh.material.metalness = .85; h.mesh.material.roughness = .3;
-    for (let k = 0; k < 9; k++) { const f = part(pim, [.44, .05, .012], [0, .115, -.24 + k * .06], 0x8a95a3, 0x000000, .96, 0x8a95a3, .25); f.mesh.material.metalness = .9; }
-    [-.12, 0, .12].forEach(z => { const geo = track(new THREE.CylinderGeometry(.04, .04, .1, 20)); const mat = reg(pim, std(0x0e2a33, PAL.cyan, .95)); const m = new THREE.Mesh(geo, mat); m.position.set(-.27, 0, z); m.rotation.z = Math.PI / 2; pim.g.add(m); });
-    part(pim, [.08, .1, .3], [.27, -.02, 0], 0x22140a, PAL.orange, .98, PAL.copper, 1);
-    hitBox(pim, [.58, .3, .6], [0, .03, 0]); }
+  const can = comp('can', V3(-.55, .58, .34), V3(.05, 1.15, 0), V3(0, .04, 0));
+  { part(can, [.1, .05, .1], [0, 0, 0], 0x0b2a33, 0x00e5ff, .95, 0x00e5ff, 1); hitBox(can, [.2, .14, .2], [0, 0, 0]); }
+  // ---- INVERTER / PIM: orange-copper block with HV connectors
+  const pim = comp('pim', V3(1.02, .62, 0), V3(.35, .95, 0), V3(0, .15, 0));
+  { const h = part(pim, [.5, .2, .52], [0, 0, 0], 0xc8692a, 0xff6600, .97, 0xffc08a, .95); h.mesh.material.metalness = .75; h.mesh.material.roughness = .32; h.mesh.material.emissiveIntensity = .28;
+    part(pim, [.46, .02, .48], [0, .11, 0], 0xe08a4a, 0xff6600, .98, 0xffd2a8, .6);
+    [-.14, 0, .14].forEach(z => { const geo = track(new THREE.CylinderGeometry(.035, .035, .07, 20)); geo.rotateZ(Math.PI / 2); const mt = reg(pim, std(0x2a313b, 0xff6600, .98, { metalness: .8 })); const m = new THREE.Mesh(geo, mt); m.position.set(.28, -.02, z); pim.g.add(m); });
+    [-.12, .12].forEach(z => { const geo = track(new THREE.CylinderGeometry(.03, .03, .06, 20)); geo.rotateZ(Math.PI / 2); const m = new THREE.Mesh(geo, reg(pim, std(0x2a313b, 0xff6600, .98, { metalness: .8 }))); m.position.set(-.28, -.03, z); pim.g.add(m); });
+    hitBox(pim, [.6, .3, .58], [0, .03, 0]); }
   // ---- IPMSM on the rear axle: housing, copper windings, V-magnet rotor, blue field glow
   const mot = comp('mot', V3(1.42, .34, 0), V3(.85, .5, 0), V3(0, .24, 0));
   let rotor; const fieldArcs = [];
-  { const shell = track(new THREE.CylinderGeometry(.21, .21, .4, 48, 1, true)); shell.rotateX(Math.PI / 2);
+  { const shell = track(new THREE.CylinderGeometry(.21, .21, .4, 48, 1, true, Math.PI * .35, Math.PI * 1.45)); shell.rotateX(Math.PI / 2);   // cut-away
     const sm = reg(mot, std(0x5f6874, 0x000000, .45, { side: THREE.DoubleSide, metalness: .85, roughness: .3 })); mot.g.add(new THREE.Mesh(shell, sm));
     const se = new THREE.LineSegments(track(new THREE.EdgesGeometry(shell, 30)), reg(mot, lineMat(0xc9d6e3, .8), true)); mot.g.add(se);
-    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; const geo = track(new THREE.BoxGeometry(.05, .035, .32)); const m = new THREE.Mesh(geo, reg(mot, std(0xb8622a, PAL.copper, .98, { metalness: .8, roughness: .35 }))); m.position.set(.16 * Math.cos(a), .16 * Math.sin(a), 0); m.rotation.z = a; mot.g.add(m); }
+    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; const geo = track(new THREE.BoxGeometry(.05, .035, .32)); const m = new THREE.Mesh(geo, reg(mot, std(0xc8692a, PAL.copper, .98, { metalness: .85, roughness: .3, emissiveIntensity: .35 }))); m.position.set(.16 * Math.cos(a), .16 * Math.sin(a), 0); m.rotation.z = a; mot.g.add(m); }
     rotor = new THREE.Group(); mot.g.add(rotor);
     const rg = track(new THREE.CylinderGeometry(.1, .1, .36, 32)); rg.rotateX(Math.PI / 2);
     rotor.add(new THREE.Mesh(rg, reg(mot, std(0x1b222c, 0x000000, .95, { metalness: .8 }))));
@@ -293,16 +307,17 @@ export function createScene(viewEl, canvas) {
   const links = [];
   function link(kind, from, to, opt) {
     opt = opt || {};
-    const color = { hv: PAL.orange, ph: PAL.copper, can: PAL.violet, sense: PAL.cyan, chg: PAL.cyan }[kind];
+    const color = { hv: 0xff6600, ph: PAL.copper, can: 0x00e5ff, sense: PAL.cyan, chg: PAL.cyan }[kind];
     const fat = kind !== 'sense';
-    const mat = fat ? fatMat(color, kind === 'can' ? 1.6 : 2.4, .75) : lineMat(color, .35);
+    const mat = fat ? fatMat(color, kind === 'can' ? 1.8 : 2.6, kind === 'can' ? .9 : .8) : lineMat(color, .35);
+    if (kind === 'can') { mat.dashed = true; mat.dashSize = .05; mat.gapSize = .035; mat.dashScale = 1; }
     const geo = fat ? track(new LineGeometry()) : track(new THREE.BufferGeometry());
     const obj = fat ? new Line2(geo, mat) : new THREE.Line(geo, mat);
     scene.add(obj);
     const L = { kind, from, to, lift: opt.lift || .12, obj, geo, mat, fat, op: mat.opacity, comps: opt.comps || [], curve: null, n: opt.n || 0, f: 1 };
     if (L.n) {
       const pg = track(new THREE.BufferGeometry()); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(L.n * 3), 3));
-      L.pmat = track(new THREE.PointsMaterial({ color: kind === 'can' ? PAL.sky : kind === 'ph' ? PAL.copper : kind === 'chg' ? PAL.cyan : PAL.orange, size: opt.size || .075, map: dotTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      L.pmat = track(new THREE.PointsMaterial({ color: kind === 'can' ? 0x00e5ff : kind === 'ph' ? PAL.copper : kind === 'chg' ? PAL.cyan : 0xff6600, size: opt.size || .075, map: dotTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
       L.pts = new THREE.Points(pg, L.pmat); L.pg = pg; scene.add(L.pts); L.ph = Math.random();
     }
     links.push(L); return L;
@@ -321,9 +336,10 @@ export function createScene(viewEl, canvas) {
   // charge path: inlet → battery connector
   link('chg', S(inlet, V3(0, -.05, 0)), W(bat, V3(1.08, .06, -.14)), { lift: .05, n: 8, comps: ['bat'] });
   // CAN: VCU ↔ junction ↔ BMS / PIM
-  link('can', W(vcu, V3(-.21, 0, .1)), W(can, V3(.05, 0, 0)), { lift: .05, comps: ['vcu', 'can'] });
+  link('can', W(vcu, V3(-.18, 0, .1)), W(can, V3(.05, 0, 0)), { lift: .05, comps: ['vcu', 'can'] });
   link('can', W(can, V3(0, 0, -.05)), W(bms, V3(.22, .02, 0)), { lift: .05, comps: ['can', 'bms'] });
-  link('can', W(vcu, V3(.21, 0, .05)), W(pim, V3(-.22, .06, .2)), { lift: .12, comps: ['can', 'pim'] });
+  link('can', W(vcu, V3(.18, 0, .05)), W(pim, V3(-.24, .06, .2)), { lift: .12, comps: ['can', 'pim'] });
+  link('can', W(vcu, V3(.18, 0, -.08)), W(mot, V3(.05, .24, -.12)), { lift: .18, comps: ['can', 'mot'] });
   const canLinks = links.filter(l => l.kind === 'can');
   // BMS sensing harness → each module
   for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) link('sense', W(bms, V3(-.18 + i * .02, -.01, (j ? .1 : -.1))), W(bat, V3(-.8 + i * .235, .09, j ? .31 : -.31)), { lift: .04, comps: ['bms', 'bat'] });
@@ -331,7 +347,7 @@ export function createScene(viewEl, canvas) {
   // CAN frames: bursts of 5 dots travelling along a randomly chosen CAN link
   const NF = 4, FR = 5;
   const canPG = track(new THREE.BufferGeometry()); canPG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NF * FR * 3), 3));
-  const canPM = track(new THREE.PointsMaterial({ color: PAL.sky, size: .06, map: dotTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const canPM = track(new THREE.PointsMaterial({ color: 0x00e5ff, size: .065, map: dotTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   scene.add(new THREE.Points(canPG, canPM));
   const frames = Array.from({ length: NF }, (_, i) => ({ l: canLinks[i % canLinks.length], t: i / NF, dir: i % 2 ? -1 : 1 }));
 
@@ -423,6 +439,7 @@ export function createScene(viewEl, canvas) {
       if (L.kind === 'chg') vis *= state.mode === 'CHARGE' ? 1 : 0;
       L.f += (vis - L.f) * Math.min(1, dt * 6);
       L.mat.opacity = L.op * Math.max(L.kind === 'chg' ? 0 : .12, L.f);
+      if (L.kind === 'can' && !reduceMotion) L.mat.dashOffset -= dt * .25;
       if (!L.n) return;
       const active = L.kind === 'chg' ? state.mode === 'CHARGE' : (L.kind === 'hv' || L.kind === 'ph') ? state.mode !== 'CHARGE' : true;
       L.pmat.opacity = active ? L.f : 0;

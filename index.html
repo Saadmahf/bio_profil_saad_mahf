@@ -87,16 +87,21 @@
       <aside class="insp-tele" aria-live="off">
         <div class="tele-h" id="teleHead">LIVE TELEMETRY</div>
         <div id="teleRows"></div>
-        <svg id="teleSchem" viewBox="0 0 280 150" aria-label="Architecture schematic">
-          <path class="hvl" d="M46 104H234"/><path class="hvl" d="M234 104V58"/><path class="canl" d="M46 40H234M140 40V24"/>
-          <g data-n="bat"><rect x="14" y="92" width="64" height="24"/><text x="46" y="108">BAT</text></g>
-          <g data-n="bms"><rect x="14" y="28" width="64" height="24"/><text x="46" y="44">BMS</text></g>
-          <g data-n="can"><rect x="112" y="10" width="56" height="20"/><text x="140" y="24">CAN</text></g>
-          <g data-n="vcu"><rect x="112" y="52" width="56" height="22"/><text x="140" y="67">VCU</text></g>
-          <path class="canl" d="M140 30V52"/>
-          <g data-n="pim"><rect x="202" y="28" width="64" height="24"/><text x="234" y="44">PIM</text></g>
-          <g data-n="mot"><circle cx="234" cy="104" r="16"/><text x="234" y="108">M</text></g>
-          <text class="cap" x="14" y="140">HV ── orange · CAN ── violet</text>
+        <svg id="teleSchem" class="pcb" viewBox="0 0 284 190" aria-label="BMS controller board">
+          <rect class="brd" x="6" y="6" width="272" height="156" rx="8"/>
+          <circle class="hole" cx="18" cy="18" r="4"/><circle class="hole" cx="266" cy="18" r="4"/><circle class="hole" cx="18" cy="150" r="4"/><circle class="hole" cx="266" cy="150" r="4"/>
+          <g class="trc a"><path d="M120 72H96V40H60"/><path d="M120 84H92V100H60"/><path d="M169 74H200V40H224"/><path d="M169 96H206V124H232"/><path d="M142 111V138H96"/></g>
+          <g class="trc b"><path d="M60 52H40V128H60"/><path d="M224 52H244V128H232"/><path d="M130 57V30H180"/><path d="M154 57V36H200"/></g>
+          <g class="chip"><rect x="120" y="62" width="44" height="44" rx="2"/><rect x="127.0" y="57" width="2" height="5"/><rect x="127.0" y="106" width="2" height="5"/><rect x="115" y="69.0" width="5" height="2"/><rect x="164" y="69.0" width="5" height="2"/><rect x="131.2" y="57" width="2" height="5"/><rect x="131.2" y="106" width="2" height="5"/><rect x="115" y="73.2" width="5" height="2"/><rect x="164" y="73.2" width="5" height="2"/><rect x="135.4" y="57" width="2" height="5"/><rect x="135.4" y="106" width="2" height="5"/><rect x="115" y="77.4" width="5" height="2"/><rect x="164" y="77.4" width="5" height="2"/><rect x="139.6" y="57" width="2" height="5"/><rect x="139.6" y="106" width="2" height="5"/><rect x="115" y="81.6" width="5" height="2"/><rect x="164" y="81.6" width="5" height="2"/><rect x="143.8" y="57" width="2" height="5"/><rect x="143.8" y="106" width="2" height="5"/><rect x="115" y="85.8" width="5" height="2"/><rect x="164" y="85.8" width="5" height="2"/><rect x="148.0" y="57" width="2" height="5"/><rect x="148.0" y="106" width="2" height="5"/><rect x="115" y="90.0" width="5" height="2"/><rect x="164" y="90.0" width="5" height="2"/><rect x="152.2" y="57" width="2" height="5"/><rect x="152.2" y="106" width="2" height="5"/><rect x="115" y="94.2" width="5" height="2"/><rect x="164" y="94.2" width="5" height="2"/><rect x="156.4" y="57" width="2" height="5"/><rect x="156.4" y="106" width="2" height="5"/><rect x="115" y="98.4" width="5" height="2"/><rect x="164" y="98.4" width="5" height="2"/><rect x="160.6" y="57" width="2" height="5"/><rect x="160.6" y="106" width="2" height="5"/><rect x="115" y="102.6" width="5" height="2"/><rect x="164" y="102.6" width="5" height="2"/></g>
+          <text class="lbl" x="142" y="88">MCU</text>
+          <g class="chip"><rect x="30" y="30" width="30" height="22" rx="2"/><rect x="30" y="92" width="30" height="22" rx="2"/></g>
+          <text class="sm" x="45" y="44">AFE</text><text class="sm" x="45" y="106">AFE</text>
+          <g class="chip"><rect x="200" y="28" width="26" height="18" rx="2"/></g><text class="sm" x="213" y="40">CAN</text>
+          <g class="chip"><rect x="74" y="128" width="22" height="16" rx="2"/></g><text class="sm" x="85" y="139">ISO</text>
+          <g class="conn"><rect x="232" y="64" width="34" height="72" rx="2"/><rect x="238" y="70" width="6" height="6"/><rect x="254" y="70" width="6" height="6"/><rect x="238" y="84" width="6" height="6"/><rect x="254" y="84" width="6" height="6"/><rect x="238" y="98" width="6" height="6"/><rect x="254" y="98" width="6" height="6"/><rect x="238" y="112" width="6" height="6"/><rect x="254" y="112" width="6" height="6"/></g>
+          <g class="pas"><rect x="176" y="118" width="8" height="4"/><rect x="190" y="118" width="8" height="4"/><rect x="176" y="130" width="8" height="4"/><rect x="190" y="130" width="8" height="4"/><rect x="104" y="44" width="4" height="8"/><rect x="110" y="44" width="4" height="8"/></g>
+          <circle class="led" cx="214" cy="146" r="3"/>
+          <text class="cap" x="142" y="182">BMS CONTROLLER BOARD</text>
         </svg>
       </aside>
     </div>

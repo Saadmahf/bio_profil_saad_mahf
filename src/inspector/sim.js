@@ -3,7 +3,7 @@
    Illustrative 140 kW-class EV, 96S pack (~400 V), 4 pole-pair IPMSM.
    --------------------------------------------------------------------- */
 
-const POLE_PAIRS = 4, P_MAX = 140e3, T_MAX = 320, R_PACK = 0.08, OCV = 409.8;
+const POLE_PAIRS = 4, P_MAX = 140e3, T_MAX = 310, R_PACK = 0.08, OCV = 409.8;
 
 export function createSim() {
   const s = {
