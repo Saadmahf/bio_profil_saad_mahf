@@ -71,19 +71,15 @@
     <div class="insp-main">
       <div class="insp-view" id="inspView">
         <div class="insp-tools" role="toolbar" aria-label="3D view tools">
-          <span class="tg"><button type="button" data-vmode="render" aria-pressed="true">Render</button><button type="button" data-vmode="3d" aria-pressed="false">3D</button></span>
           <span class="tg"><button type="button" data-tool="orbit" aria-pressed="true">Orbit</button><button type="button" data-tool="pan" aria-pressed="false">Pan</button><button type="button" data-tool="zoom" aria-pressed="false">Zoom</button></span>
           <span class="tg"><button type="button" data-view="iso">Isometric</button><button type="button" data-view="top">Top</button></span>
           <span class="tg"><button type="button" data-tog="explode" aria-pressed="false">Exploded view</button><button type="button" data-tog="xray" aria-pressed="true">X-Ray</button><button type="button" data-tog="wire" aria-pressed="false">Wireframe</button></span>
           <span class="tg"><button type="button" data-tog="auto" aria-pressed="true">Auto</button><button type="button" data-act="reset">Reset view</button></span>
         </div>
-        <canvas id="inspCanvas" aria-label="3D electric vehicle: battery, BMS, VCU, CAN, inverter and motor. Drag to rotate, scroll to zoom."></canvas>
         <div class="insp-labels" id="inspLabels"></div>
-        <span class="insp-ax" id="axX">X</span><span class="insp-ax" id="axY">Y</span><span class="insp-ax" id="axZ">Z</span>
         <div class="insp-tip" id="inspTip" hidden role="tooltip"></div>
         <div class="insp-scale"><i></i>1 : 25 <span>· <b id="inspModeOut">DISCHARGE · MOTORING</b></span></div>
-        <div class="insp-hint">Drag to rotate · scroll to zoom · right-drag to pan · hover a part</div>
-        <p class="insp-nowebgl">3D view needs WebGL. The rest of the portfolio works without it.</p>
+        <div class="insp-hint">Drag to orbit · scroll to zoom · right-drag to pan · hover a part</div>
       </div>
       <aside class="insp-tele" aria-live="off">
         <div class="tele-h" id="teleHead">LIVE TELEMETRY</div>
@@ -116,7 +112,7 @@
         <canvas id="inspFft"></canvas>
       </div>
     </div>
-    <footer class="insp-foot"><span>Illustrative 140 kW-class EV · no OEM data</span><span>three.js · real-time</span></footer>
+    <footer class="insp-foot"><span>Illustrative 140 kW-class EV · no OEM data</span><span>Interactive · real-time</span></footer>
   </div>
 </div></section>
 

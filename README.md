@@ -14,8 +14,9 @@ projects/bms.html              BMS supervisor (Stateflow chart + logged run repl
 projects/six-step.html         Six-step PMSM Simulink results (Kwon, Kim & Sul)
 projects/bms-hil.html          L.06 BMS hardware-in-the-loop bench: PIC firmware, PC plant, fault injection, automated tests
 projects/rnd.html              R&D 2026: DC-link estimator, SSCC, RL tuning, sensorless IPMSM, validation platform, OBC
-src/inspector/*.js             hero: EV-ARCH / REV 4 · 3D interactive inspector (three.js scene, sim, scope/FFT, UI)
-assets/js/inspector.bundle.js  built bundle of src/inspector + three.js (npm i && npm run build:inspector)
+src/inspector/*.js             hero: EV-ARCH / REV 4 inspector (render engine, sim, scope/FFT, UI)
+assets/img/ev-xray-render.jpg  vehicle render + render-cut-*.png, render-holes.png, render-edges.png layers
+assets/js/inspector.bundle.js  built bundle of src/inspector (npm i && npm run build:inspector)
 assets/css/inspector.css       inspector styles (always-dark instrument panel)
 assets/js/lab/core.js          physics: IPMSM, MTPA/flux weakening, modulators, waveform synthesis, DC link, FFT
 assets/js/lab/sim.js           powertrain + battery + BMS + VCU + drive cycles

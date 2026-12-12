@@ -1,24 +1,21 @@
 /* ---------------------------------------------------------------------
    EV-ARCH / REV 4 · 3D // INTERACTIVE INSPECTOR — UI wiring.
-   Grid T.01–T.08 ↔ 3D focus ↔ telemetry ↔ scope, toolbar, labels, tooltip.
+   Grid T.01–T.08 ↔ render focus ↔ telemetry ↔ scope, toolbar, labels, tooltip.
    --------------------------------------------------------------------- */
-import { createScene } from './scene.js';
 import { createScope } from './scope.js';
 import { createSim } from './sim.js';
 import { createRender } from './render.js';
 import { COMPONENTS, DOMAINS, DOMAIN_BY_ID } from './data.js';
 
-function webglOK() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
-
 function boot() {
   const root = document.getElementById('inspector'); if (!root) return;
   const $ = s => root.querySelector(s), $$ = s => [...root.querySelectorAll(s)];
-  const view = $('#inspView'), canvas = $('#inspCanvas');
-  if (!webglOK()) { root.classList.add('no-webgl'); return; }
+  const view = $('#inspView');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const sim = createSim();
-  const S = createScene(view, canvas);
+  const S = createRender(view);   // the render is the vehicle view for every tool
+  let focusIds = DOMAIN_BY_ID.T03.comps, focusFlows = DOMAIN_BY_ID.T03.flows;
   const thdEl = $('#inspThd');
   const scope = createScope($('#inspScope'), $('#inspFft'), thd => { thdEl.textContent = 'THD ' + thd.toFixed(1) + ' %'; });
 
@@ -46,41 +43,22 @@ function boot() {
     $('#inspModeOut').textContent = sim.mode === 'DRIVE' ? 'DISCHARGE · MOTORING' : sim.mode === 'REGEN' ? 'REGENERATION' : 'AC CHARGING';
   }
 
-  /* ---------- RENDER (illustration) ⇄ 3D model ---------- */
-  const R = createRender(view);
-  let mode3d = false, focusIds = DOMAIN_BY_ID.T03.comps, focusFlows = DOMAIN_BY_ID.T03.flows, rHover = null;
-  function setView3d(on) {
-    mode3d = on; view.classList.toggle('is-3d', on); view.classList.toggle('is-render', !on);
-    $$('[data-vmode]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.vmode === '3d') === on));
-    if (on) last3d = performance.now();
-  }
-  let last3d = 0;
-  $$('[data-vmode]').forEach(b => b.addEventListener('click', () => setView3d(b.dataset.vmode === '3d')));
-  R.layer.addEventListener('pointermove', e => { const id = R.pick(e.clientX, e.clientY); rHover = id; R.layer.style.cursor = id ? 'pointer' : 'grab'; if (id) showTip(id, null, e.clientX, e.clientY); else hideTip(); });
-  R.layer.addEventListener('pointerleave', () => { rHover = null; hideTip(); });
-  let rDown = null;
-  R.layer.addEventListener('pointerdown', e => { rDown = [e.clientX, e.clientY]; });
-  R.layer.addEventListener('pointerup', e => { if (!rDown) return; const moved = Math.hypot(e.clientX - rDown[0], e.clientY - rDown[1]); rDown = null; if (moved < 5) lock(R.pick(e.clientX, e.clientY)); });
-  R.layer.addEventListener('pointermove', e => { if (rDown && Math.hypot(e.clientX - rDown[0], e.clientY - rDown[1]) > 8) { rDown = null; rHover = null; hideTip(); setView3d(true); } });
-  R.layer.addEventListener('wheel', e => { e.preventDefault(); setView3d(true); }, { passive: false });
-  setView3d(false);
-
   /* ---------- toolbar ---------- */
   const toggles = { explode: false, xray: true, wire: false, auto: !reduce };
   function paintTools() { $$('[data-tog]').forEach(b => b.setAttribute('aria-pressed', toggles[b.dataset.tog])); }
-  $$('[data-tool]').forEach(b => b.addEventListener('click', () => { setView3d(true); $$('[data-tool]').forEach(x => x.setAttribute('aria-pressed', x === b)); S.setTool(b.dataset.tool); }));
-  $$('[data-view]').forEach(b => b.addEventListener('click', () => { setView3d(true); S.view(b.dataset.view); }));
+  $$('[data-tool]').forEach(b => b.addEventListener('click', () => { $$('[data-tool]').forEach(x => x.setAttribute('aria-pressed', x === b)); S.setTool(b.dataset.tool); }));
+  $$('[data-view]').forEach(b => b.addEventListener('click', () => { S.view(b.dataset.view); }));
   $$('[data-tog]').forEach(b => b.addEventListener('click', () => {
-    const k = b.dataset.tog; setView3d(true); toggles[k] = !toggles[k];
+    const k = b.dataset.tog; toggles[k] = !toggles[k];
     if (k === 'explode') S.setExploded(toggles[k]); if (k === 'xray') S.setXray(toggles[k]); if (k === 'wire') S.setWire(toggles[k]); if (k === 'auto') S.setAuto(toggles[k]);
     paintTools();
   }));
-  $$('[data-zoom]').forEach(b => b.addEventListener('click', () => { setView3d(true); S.zoomBy(+b.dataset.zoom); }));
+  $$('[data-zoom]').forEach(b => b.addEventListener('click', () => { S.zoomBy(+b.dataset.zoom); }));
   $('[data-act="reset"]').addEventListener('click', () => {
     Object.assign(toggles, { explode: false, xray: true, wire: false }); S.setExploded(false); S.setXray(true); S.setWire(false);
-    $$('[data-tool]').forEach(x => x.setAttribute('aria-pressed', x.dataset.tool === 'orbit')); S.setTool('orbit'); S.view('home'); paintTools(); setView3d(false);
+    $$('[data-tool]').forEach(x => x.setAttribute('aria-pressed', x.dataset.tool === 'orbit')); S.setTool('orbit'); S.view('home'); paintTools();
   });
-  canvas.addEventListener('pointerdown', () => { if (toggles.auto) { toggles.auto = false; S.setAuto(false); paintTools(); } });
+  S.layer.addEventListener('pointerdown', () => { if (toggles.auto) { toggles.auto = false; S.setAuto(false); paintTools(); } });
   S.setAuto(toggles.auto); paintTools();
 
   /* ---------- energy mode ---------- */
@@ -107,33 +85,24 @@ function boot() {
   function placeCallouts(t) {
     const vw = view.clientWidth, vh = view.clientHeight; leaders.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
     const small = vw < 620, top = $('.insp-tools').offsetHeight + 18;
-    if (!mode3d) {
-      R.layout(top - 10, 30); const r = R.rect();
-      labels.forEach(l => {
-        const L = R.LAYOUT[l.id]; if (!L) return; const [bx, by, bw, bh] = L.box;
-        l.el.classList.add('rnd'); l.el.style.visibility = small && l.el.classList.contains('dim') ? 'hidden' : ''; l.el.style.width = ''; l.el.style.minWidth = Math.max(110, bw * r.s) + 'px';
-        l.el.style.transform = `translate(${(r.x + bx * r.s).toFixed(1)}px, ${(r.y + by * r.s).toFixed(1)}px)`;
-        l.path.setAttribute('d', ''); l.dot.style.display = l.halo.style.display = 'none';
-      });
-      return;
-    }
+    S.layout(top - 10, 30); const r = S.rect();
     labels.forEach(l => {
-      l.el.classList.remove('rnd'); l.el.style.width = ''; l.el.style.minWidth = '';
-      const p = S.project(l.id), at = l.c.callout.at, right = at[0] > .5;
-      const bw = l.el.offsetWidth, bh = l.el.offsetHeight;
-      let lx = vw * (.5 + at[0] * (small ? .36 : .42)), ly = vh * (.52 + at[1] * (small ? .3 : .33));
-      if (right) lx -= bw;
-      lx = Math.max(10, Math.min(vw - bw - 10, lx)); ly = Math.max(top, Math.min(vh - bh - 30, ly));
+      const L = S.LAYOUT[l.id]; if (!L) return; const [bx, by, bw0] = L.box;
+      const dim = l.el.classList.contains('dim'), hide = small && dim;
+      l.el.classList.add('rnd'); l.el.style.visibility = hide ? 'hidden' : ''; l.el.style.minWidth = Math.max(110, bw0 * r.s) + 'px';
+      let lx = r.x + bx * r.s, ly = r.y + by * r.s; const bw = l.el.offsetWidth, bh = l.el.offsetHeight;
+      lx = Math.max(6, Math.min(vw - bw - 6, lx)); ly = Math.max(top, Math.min(vh - bh - 26, ly));
       l.el.style.transform = `translate(${lx.toFixed(1)}px, ${ly.toFixed(1)}px)`;
-      const ax = right ? lx - 4 : lx + bw + 4, ay = ly + 9, ex = ax + (right ? -22 : 22);
-      const hide = p.behind || (small && l.el.classList.contains('dim')); l.el.style.visibility = hide ? 'hidden' : '';
-      l.path.setAttribute('d', hide ? '' : `M${p.x.toFixed(1)} ${p.y.toFixed(1)} L${ex.toFixed(1)} ${ay.toFixed(1)} L${ax.toFixed(1)} ${ay.toFixed(1)}`);
+      const p = S.project(l.id);
+      // attach to the box edge closest to the part
+      const ax = Math.max(lx, Math.min(lx + bw, p.x)), ay = p.y > ly + bh ? ly + bh : p.y < ly ? ly : ly + bh;
+      const ex = p.y > ly + bh || p.y < ly ? ax : (p.x > lx + bw ? lx + bw : lx);
+      l.path.setAttribute('d', hide ? '' : `M${p.x.toFixed(1)} ${p.y.toFixed(1)} L${ex.toFixed(1)} ${ay.toFixed(1)}`);
       l.dot.setAttribute('cx', p.x.toFixed(1)); l.dot.setAttribute('cy', p.y.toFixed(1)); l.dot.style.display = l.halo.style.display = hide ? 'none' : '';
-      const k = (((t * .9 + at[0]) % 1) + 1) % 1; l.halo.setAttribute('cx', p.x.toFixed(1)); l.halo.setAttribute('cy', p.y.toFixed(1)); l.halo.setAttribute('r', (4 + k * 10).toFixed(1)); l.halo.style.opacity = reduce ? 0 : (1 - k) * .8;
-      const dim = l.el.classList.contains('dim'); [l.path, l.dot, l.halo].forEach(n => n.style.opacity = dim ? .25 : '');
+      const k = (((t * .9 + bx / 1000) % 1) + 1) % 1; l.halo.setAttribute('cx', p.x.toFixed(1)); l.halo.setAttribute('cy', p.y.toFixed(1)); l.halo.setAttribute('r', (4 + k * 10).toFixed(1)); l.halo.style.opacity = reduce ? 0 : (1 - k) * .8;
+      [l.path, l.dot, l.halo].forEach(n => n.style.opacity = dim ? .3 : '');
     });
   }
-  const axes = ['X', 'Y', 'Z'].map(k => ({ k, el: $('#ax' + k) }));
 
   /* ---------- tooltip ---------- */
   const tip = $('#inspTip'); let tipId = null, tipAt = null, tipT = 0;
@@ -168,9 +137,8 @@ function boot() {
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     if (visible && !document.hidden) {
-      sim.step(dt); if (mode3d) S.update(sim, dt); else R.draw(now / 1000, { focus: focusIds, hovered: rHover, locked, mode: sim.mode, flowsOn: focusFlows, reduce, dt }); scope.draw(sim, dt);
+      sim.step(dt); S.update(sim, dt); scope.draw(sim, dt);
       placeCallouts(now / 1000);
-      axes.forEach(a => { const p = S.projectAxis(a.k); a.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`; });
       teleT += dt; if (teleT > .15) { teleT = 0; paintTele(); paintCallouts(); if (tipId) { fillTip(); } }
       if (tipId && locked === tipId && !tipAt) { /* keep last position */ }
       placeTip();

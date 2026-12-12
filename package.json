@@ -1,9 +1,9 @@
 {
   "name": "bio-profil-saad-mahf",
   "private": true,
-  "description": "Static portfolio. Only the 3D inspector has a build step (bundles three.js + src/inspector into one file).",
+  "description": "Static portfolio. Only the inspector has a build step (bundles src/inspector into one file).",
   "scripts": {
     "build:inspector": "esbuild src/inspector/main.js --bundle --minify --format=iife --target=es2019 --outfile=assets/js/inspector.bundle.js --legal-comments=eof"
   },
-  "devDependencies": { "esbuild": "^0.24.0", "three": "0.149.0" }
+  "devDependencies": { "esbuild": "^0.24.0" }
 }
