@@ -23,8 +23,10 @@ const IMG_URL = (document.querySelector('script[src*="inspector.bundle"]') || { 
 
 /* Geometry measured on the render (image pixels). */
 const WHEELS = [
-  { cx: 555, cy: 511, a: 61, b: 85, phi: .08 },     // front, near side
-  { cx: 1046, cy: 389, a: 35, b: 63, phi: .1, cutY: 393 }   // rear, near side (below cutY the render shows a label: rebuilt by symmetry)
+  // front: whole sidewall + rim turn; the tread band seen on the left scrolls along the circumference
+  { cx: 555, cy: 511, a: 73, b: 99, phi: .08, tread: { off: [-42, -4], a0: 100, a1: 262 }, clean: [[420, 563, 497, 522]] },
+  // rear: below cutY the render shows a label → rebuilt from the upper half turned 180°
+  { cx: 1046, cy: 392, a: 44, b: 68, phi: .1, cutY: 395 }
 ];
 const COVER = {   // boxes of the cards printed in the render, covered by live cards
   bms: [385, 109, 205, 152], pim: [1008, 137, 155, 49], fpt: [72, 291, 136, 46],
@@ -56,7 +58,7 @@ function init() {
   /* ---------- image ---------- */
   const img = new Image(); let ready = false;
   const tex = [];
-  img.onload = () => { WHEELS.forEach((w, i) => { tex[i] = w.cutY ? rimTexture(w) : img; }); ready = true; buildWire(); };
+  img.onload = () => { WHEELS.forEach((w, i) => { tex[i] = wheelTexture(w); if (w.tread) w.strip = treadStrip(w, tex[i]); }); ready = true; buildWire(); };
   img.onerror = () => { ctx.fillStyle = '#7d8a99'; ctx.font = '600 16px JetBrains Mono, monospace'; ctx.fillText('The vehicle render could not be loaded.', 420, 360); };
   img.src = IMG_URL;
   function rimMatrix(w, th) {   // M = T(c)·R(φ)·S(a,b)·R(θ)·S(1/a,1/b)·R(−φ)·T(−c): rotation inside the wheel's perspective plane
@@ -67,11 +69,77 @@ function init() {
     const m10 = A[1][0] * RA[0][0] + A[1][1] * RA[1][0], m11 = A[1][0] * RA[0][1] + A[1][1] * RA[1][1];
     return [m00, m10, m01, m11, w.cx - (m00 * w.cx + m01 * w.cy), w.cy - (m10 * w.cx + m11 * w.cy)];
   }
-  function rimTexture(w) {   // replace the hidden lower part of the rim with its upper part turned 180° in the wheel plane
+  /* point on the near sidewall edge at angle α (wheel plane), and on the far tread edge */
+  const rimPt = (w, al) => { const c = Math.cos(w.phi), s = Math.sin(w.phi), x = w.a * Math.cos(al), y = w.b * Math.sin(al); return [w.cx + c * x - s * y, w.cy + s * x + c * y]; };
+  function wheelTexture(w) {
     const c = document.createElement('canvas'); c.width = IW; c.height = IH; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
-    x.save(); x.beginPath(); x.ellipse(w.cx, w.cy, w.a, w.b, w.phi, 0, Math.PI * 2); x.clip(); x.beginPath(); x.rect(0, w.cutY, IW, IH); x.clip();
-    x.setTransform(...rimMatrix(w, Math.PI)); x.drawImage(img, 0, 0); x.restore();
+    if (w.clean) {   // remove the cyan leader line / dot printed on the tyre so it does not spin (redrawn static in the FX layer)
+      const X0 = w.cx - w.a - 60, Y0 = w.cy - w.b - 10, Wd = 2 * w.a + 80, Hd = 2 * w.b + 20, d = x.getImageData(X0, Y0, Wd, Hd), p = d.data;
+      const mask = new Uint8Array(Wd * Hd);
+      const near = (px, py) => w.clean.some(([ax, ay, bx, by]) => { const vx = bx - ax, vy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy))); return Math.hypot(px - ax - t * vx, py - ay - t * vy) < 15 || Math.hypot(px - bx, py - by) < 19; });
+      for (let j = 0; j < Hd; j++) for (let i = 0; i < Wd; i++) {
+        const k = (j * Wd + i) * 4, r = p[k], g = p[k + 1], b = p[k + 2];
+        if (b - r > 16 && b > 45 && near(X0 + i, Y0 + j)) mask[j * Wd + i] = 1;
+      }
+      // fill each masked pixel with the wheel's own texture 36° further round (same radius, wheel plane)
+      const orig = new Uint8ClampedArray(p), cph = Math.cos(w.phi), sph = Math.sin(w.phi);
+      for (let j = 0; j < Hd; j++) for (let i = 0; i < Wd; i++) {
+        if (!mask[j * Wd + i]) continue;
+        const dx = X0 + i - w.cx, dy = Y0 + j - w.cy, nx = (cph * dx + sph * dy) / w.a, ny = (-sph * dx + cph * dy) / w.b;
+        for (const ang of [.63, -.63, 1.26, -1.26]) {
+          const rx = nx * Math.cos(ang) - ny * Math.sin(ang), ry = nx * Math.sin(ang) + ny * Math.cos(ang);
+          const qx = Math.round(w.cx + cph * rx * w.a - sph * ry * w.b) - X0, qy = Math.round(w.cy + sph * rx * w.a + cph * ry * w.b) - Y0;
+          if (qx < 0 || qy < 0 || qx >= Wd || qy >= Hd || mask[qy * Wd + qx]) continue;
+          const k = (j * Wd + i) * 4, q = (qy * Wd + qx) * 4; p[k] = orig[q]; p[k + 1] = orig[q + 1]; p[k + 2] = orig[q + 2]; break;
+        }
+      }
+      x.putImageData(d, X0, Y0);
+    }
+    if (w.cutY) {   // rebuild the hidden lower part of the wheel from its upper part turned 180° in the wheel plane
+      x.save(); x.beginPath(); x.ellipse(w.cx, w.cy, w.a, w.b, w.phi, 0, Math.PI * 2); x.clip(); x.beginPath(); x.rect(0, w.cutY, IW, IH); x.clip();
+      x.setTransform(...rimMatrix(w, Math.PI)); x.drawImage(c, 0, 0); x.restore();
+    }
     return c;
+  }
+  /* unwrap the visible tread band into a strip (u: along the circumference, v: across the tread) */
+  function treadStrip(w, src) {
+    const T = w.tread, A = (T.a1 - T.a0) * Math.PI / 180, L = Math.round(A * (w.a + w.b) / 2), Wb = 40;
+    const sd = src.getContext('2d').getImageData(0, 0, IW, IH).data;
+    const c = document.createElement('canvas'); c.width = L; c.height = Wb; const x = c.getContext('2d'), o = x.createImageData(L, Wb);
+    for (let u = 0; u < L; u++) {
+      const [nx, ny] = rimPt(w, T.a0 * Math.PI / 180 + A * u / L);
+      for (let v = 0; v < Wb; v++) {
+        const f = .06 + .86 * v / (Wb - 1), px = Math.round(nx + T.off[0] * f), py = Math.round(ny + T.off[1] * f), si = (py * IW + px) * 4, di = (v * L + u) * 4;
+        o.data[di] = sd[si]; o.data[di + 1] = sd[si + 1]; o.data[di + 2] = sd[si + 2]; o.data[di + 3] = 255;
+      }
+    }
+    x.putImageData(o, 0, 0);
+    return { c, L, Wb, A };
+  }
+  /* draw source triangle (s) of image `im` onto destination triangle (d) */
+  function tri(im, s, d) {
+    const [[x0, y0], [x1, y1], [x2, y2]] = s, [[u0, v0], [u1, v1], [u2, v2]] = d;
+    const det = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0); if (Math.abs(det) < 1e-6) return;
+    const a = ((u1 - u0) * (y2 - y0) - (u2 - u0) * (y1 - y0)) / det, b = ((u2 - u0) * (x1 - x0) - (u1 - u0) * (x2 - x0)) / det;
+    const c = ((v1 - v0) * (y2 - y0) - (v2 - v0) * (y1 - y0)) / det, e = ((v2 - v0) * (x1 - x0) - (v1 - v0) * (x2 - x0)) / det;
+    const cx = (u0 + u1 + u2) / 3, cy = (v0 + v1 + v2) / 3, g = 1.06;   // slight overdraw hides the seams
+    ctx.save(); ctx.beginPath();
+    ctx.moveTo(cx + (u0 - cx) * g, cy + (v0 - cy) * g); ctx.lineTo(cx + (u1 - cx) * g, cy + (v1 - cy) * g); ctx.lineTo(cx + (u2 - cx) * g, cy + (v2 - cy) * g); ctx.closePath(); ctx.clip();
+    ctx.setTransform(a, c, b, e, u0 - a * x0 - b * y0, v0 - c * x0 - e * y0);
+    ctx.drawImage(im, 0, 0); ctx.restore();
+  }
+  function drawTread(w, th) {
+    const T = w.tread, S = w.strip, N = 56, a0 = T.a0 * Math.PI / 180, dA = S.A / N;
+    for (let i = 0; i < N; i++) {
+      const al = a0 + i * dA;
+      // destination quad on screen
+      const n0 = rimPt(w, al), n1 = rimPt(w, al + dA), f0 = [n0[0] + T.off[0], n0[1] + T.off[1]], f1 = [n1[0] + T.off[0], n1[1] + T.off[1]];
+      // source slice in the strip: content travels with the wheel (α − θ), wrapped on the strip length
+      let u = ((i * dA - th) % S.A + S.A) % S.A / S.A * S.L; if (u > S.L - S.L / N - 1) u -= S.L - S.L / N - 1;
+      const u1 = u + S.L / N;
+      tri(S.c, [[u, 0], [u1, 0], [u1, S.Wb]], [n0, n1, f1]);
+      tri(S.c, [[u, 0], [u1, S.Wb], [u, S.Wb]], [n0, f1, f0]);
+    }
   }
   function buildWire() {   // Sobel edges tinted cyan → "wireframe" rendering of the render
     const c = document.createElement('canvas'); c.width = IW; c.height = IH; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
@@ -98,6 +166,7 @@ function init() {
     </defs>
     <polygon id="h2pack" points="${PACK}" fill="#2a8bff" opacity="0" filter="url(#h2blur)"/>
     <rect id="h2scanR" x="0" y="130" width="120" height="600" fill="url(#h2scan)"/>
+    <line x1="420" y1="563" x2="497" y2="522" stroke="#22d3ee" stroke-width="5" opacity=".35" filter="url(#h2blur)"/><line x1="420" y1="563" x2="497" y2="522" stroke="#8eeeff" stroke-width="1.6"/>
     <g id="h2flows"></g><g id="h2glows"></g><g id="h2hots"></g>`;
   const packEl = fx.querySelector('#h2pack'), scanEl = fx.querySelector('#h2scanR');
   const flowEls = FLOWS.map(f => {
@@ -241,6 +310,7 @@ function init() {
     if (!ready) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(img, 0, 0);
     WHEELS.forEach((w, i) => {
+      if (w.strip) drawTread(w, wheelAng[i]);
       ctx.save();
       ctx.beginPath(); ctx.ellipse(w.cx, w.cy, w.a, w.b, w.phi, 0, Math.PI * 2); ctx.clip();
       ctx.setTransform(...rimMatrix(w, wheelAng[i]));
