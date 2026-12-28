@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EV OBC Digital Lab – Totem-pole PFC + LLC 7,4 kW</title>
+
+
+
+<style>
+:root{
+  --paper:#E9EEF2; --panel:#FBFCFD; --panel2:#F2F5F8; --ink:#17283A; --muted:#566779; --line:#C5CFD9; --grid:#DCE3EA;
+  --ac:#B35A22; --dc:#6A4C9E; --res:#12808E; --bat:#2E7F45; --ctl:#3867AE; --fault:#C0352A; --warn:#B7800B;
+  --off:#98A4B0; --stby:#3867AE; --on:#2E7F45;
+  --scope:#10202A; --scopegrid:#274050; --scopetext:#A9C2CF;
+  --z-hv:#F6E4D8; --z-iso:#E4ECF6; --z-sec:#DDEEE1; --z-lv:#E6E2F2; --pcb:#2F5D46; --pcb2:#3A6D54; --copper:#C9964E; --silk:#F1F4EE;
+  --sans:'Barlow', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --cond:'Barlow Semi Condensed', 'Arial Narrow', 'Segoe UI', system-ui, sans-serif;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#111A22; --panel:#18232D; --panel2:#1E2B36; --ink:#E2E9EF; --muted:#94A6B6; --line:#2E3E4C; --grid:#23313D;
+    --ac:#E48B4F; --dc:#A98DDC; --res:#3DBAC6; --bat:#5CC17A; --ctl:#7FA5E4; --fault:#EF6A5C; --warn:#E3AE3E;
+    --off:#5E6D7A; --stby:#7FA5E4; --on:#5CC17A;
+    --z-hv:#3A2A20; --z-iso:#1F2C3B; --z-sec:#1E3326; --z-lv:#2A2638;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#111A22; --panel:#18232D; --panel2:#1E2B36; --ink:#E2E9EF; --muted:#94A6B6; --line:#2E3E4C; --grid:#23313D;
+  --ac:#E48B4F; --dc:#A98DDC; --res:#3DBAC6; --bat:#5CC17A; --ctl:#7FA5E4; --fault:#EF6A5C; --warn:#E3AE3E;
+  --off:#5E6D7A; --stby:#7FA5E4; --on:#5CC17A;
+  --z-hv:#3A2A20; --z-iso:#1F2C3B; --z-sec:#1E3326; --z-lv:#2A2638;
+}
+:root{ box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); }
+*,*::before,*::after{ box-sizing:inherit; }
+html{ scroll-padding-top:env(safe-area-inset-top,0px); background:var(--paper); }
+body{ margin:0; background:var(--paper); color:var(--ink); font-family:var(--sans); font-size:15px; line-height:1.45; -webkit-text-size-adjust:100%; }
+button,select,input{ font:inherit; color:inherit; }
+:focus-visible{ outline:2px solid var(--ctl); outline-offset:2px; }
+.wrap{ max-width:1280px; margin:0 auto; padding:14px 14px 40px; }
+.num{ font-family:var(--cond); font-variant-numeric:tabular-nums; }
+
+/* ---- en-tête ---- */
+header.top{ display:flex; flex-wrap:wrap; gap:10px 18px; align-items:flex-end; justify-content:space-between; padding:4px 2px 12px; border-bottom:2px solid var(--ink); }
+.brand h1{ margin:0; font-family:var(--cond); font-weight:700; font-size:clamp(26px,5vw,38px); letter-spacing:-0.01em; line-height:1; }
+.brand h1 span{ color:var(--ac); }
+.brand p{ margin:4px 0 0; color:var(--muted); font-size:14px; }
+.statebox{ display:flex; gap:10px; align-items:center; }
+.state-pill{ font-family:var(--cond); font-weight:700; font-size:18px; padding:6px 14px 6px 12px; border-radius:6px; border:2px solid var(--ink); display:flex; align-items:center; gap:8px; background:var(--panel); }
+.state-pill i{ width:12px; height:12px; border-radius:50%; background:var(--off); display:inline-block; }
+.state-pill.run i{ background:var(--on); box-shadow:0 0 0 4px color-mix(in srgb,var(--on) 25%,transparent); }
+.state-pill.fault{ border-color:var(--fault); color:var(--fault); } .state-pill.fault i{ background:var(--fault); }
+.state-pill.stby i{ background:var(--stby); }
+.iconbtn{ border:1px solid var(--line); background:var(--panel); border-radius:6px; padding:6px 10px; cursor:pointer; font-size:14px; }
+
+/* ---- barre de commande ---- */
+.cmdbar{ display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; align-items:center; }
+.btn{ border:1.5px solid var(--ink); background:var(--panel); padding:8px 14px; border-radius:6px; font-weight:600; cursor:pointer; min-height:40px; }
+.btn:hover{ background:var(--panel2); }
+.btn.go{ background:var(--on); border-color:var(--on); color:#fff; }
+.btn.stop{ border-color:var(--fault); color:var(--fault); }
+.btn.demo{ background:var(--ink); color:var(--paper); }
+.btn:disabled{ opacity:.45; cursor:not-allowed; }
+.speed{ display:flex; border:1.5px solid var(--ink); border-radius:6px; overflow:hidden; }
+.speed button{ border:0; background:var(--panel); padding:8px 10px; cursor:pointer; min-height:37px; font-weight:500; }
+.speed button[aria-pressed="true"]{ background:var(--ink); color:var(--paper); }
+.cmdbar .sp{ flex:1; }
+
+/* ---- tableau de bord ---- */
+.dash{ display:grid; grid-template-columns:repeat(6,1fr); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.cell{ background:var(--panel); padding:10px 12px; min-width:0; }
+.cell h3{ margin:0 0 6px; font-size:13px; font-weight:600; color:var(--muted); display:flex; justify-content:space-between; gap:6px; }
+.cell h3 b{ font-weight:600; color:var(--ink); font-family:var(--cond); font-size:13px; }
+.big{ font-family:var(--cond); font-variant-numeric:tabular-nums; font-weight:600; font-size:26px; line-height:1.05; }
+.big small{ font-size:14px; font-weight:500; color:var(--muted); margin-left:2px; }
+.kv{ display:grid; grid-template-columns:auto 1fr; gap:1px 10px; font-size:13.5px; margin-top:4px; }
+.kv span:nth-child(odd){ color:var(--muted); } .kv span:nth-child(even){ text-align:right; font-family:var(--cond); font-variant-numeric:tabular-nums; font-weight:600; }
+.cell.ac .big{ color:var(--ac); } .cell.dcb .big{ color:var(--dc); } .cell.res .big{ color:var(--res); } .cell.bat .big{ color:var(--bat); }
+.socbar{ height:10px; border-radius:5px; background:var(--grid); margin-top:6px; overflow:hidden; }
+.socbar div{ height:100%; background:var(--bat); width:0; }
+.modes{ display:flex; gap:4px; margin-top:6px; flex-wrap:wrap; }
+.modes span{ font-family:var(--cond); font-weight:600; font-size:12.5px; border:1px solid var(--line); border-radius:4px; padding:1px 7px; color:var(--muted); }
+.modes span.on{ background:var(--bat); color:#fff; border-color:var(--bat); }
+.modes span.on.f{ background:var(--fault); border-color:var(--fault); }
+
+.leds{ display:flex; flex-wrap:wrap; gap:6px 16px; margin:10px 2px 0; font-size:13.5px; }
+.led{ display:flex; align-items:center; gap:6px; }
+.led i{ width:10px; height:10px; border-radius:50%; background:var(--off); display:inline-block; }
+.led[data-s="ACTIVE"] i{ background:var(--on); } .led[data-s="READY"] i{ background:var(--stby); }
+.led[data-s="WARNING"] i{ background:var(--warn); } .led[data-s="FAULT"] i{ background:var(--fault); }
+.led b{ font-family:var(--cond); font-weight:600; }
+.faultbar{ margin-top:10px; padding:8px 12px; border-radius:6px; border:1.5px solid var(--fault); color:var(--fault); background:color-mix(in srgb,var(--fault) 8%,var(--panel)); display:none; font-size:14px; }
+.faultbar.show{ display:block; }
+
+/* ---- onglets ---- */
+.tabs{ display:flex; gap:0; margin:18px 0 0; border-bottom:2px solid var(--ink); overflow-x:auto; scrollbar-width:none; }
+.tabs::-webkit-scrollbar{ display:none; }
+.tabs button{ border:0; background:none; padding:9px 14px; font-weight:600; cursor:pointer; color:var(--muted); white-space:nowrap; border-bottom:3px solid transparent; margin-bottom:-2px; }
+.tabs button[aria-selected="true"]{ color:var(--ink); border-bottom-color:var(--ac); }
+.panel{ display:none; padding:14px 0 0; }
+.panel.show{ display:block; }
+.grid2{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.card{ background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; min-width:0; }
+.card h4{ margin:0 0 8px; font-size:15px; font-weight:700; }
+.card .sub{ color:var(--muted); font-size:13px; margin:-4px 0 8px; }
+.note{ color:var(--muted); font-size:13px; }
+.hscroll{ overflow-x:auto; }
+svg{ display:block; max-width:100%; height:auto; }
+canvas{ display:block; width:100%; }
+
+/* ---- schémas ---- */
+.sch .w{ fill:none; stroke:var(--ink); stroke-width:1.6; stroke-linejoin:round; }
+.sch .rail{ fill:none; stroke:var(--ink); stroke-width:2.4; }
+.sch text{ font-family:var(--cond); font-size:13px; fill:var(--ink); }
+.sch text.m{ fill:var(--muted); font-size:12px; }
+.sch .comp{ cursor:pointer; }
+.sch .comp rect.b{ fill:var(--panel); stroke:var(--ink); stroke-width:1.5; }
+.sch .comp.on rect.b{ fill:color-mix(in srgb,var(--on) 30%,var(--panel)); stroke:var(--on); }
+.sch .comp.sel rect.b, .sch .comp.sel .g{ stroke:var(--ctl); stroke-width:2.5; }
+.sch .g{ fill:none; stroke:var(--ink); stroke-width:1.6; }
+.sch .gf{ fill:var(--ink); }
+.sch .box{ fill:var(--panel2); stroke:var(--ink); stroke-width:1.4; }
+.sch .node{ fill:var(--ink); }
+.sch .iso{ stroke:var(--ctl); stroke-width:1.5; stroke-dasharray:6 5; }
+.sch .gate{ font-size:11.5px; fill:var(--ctl); }
+.flow{ fill:none; stroke-width:4.5; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:3 11; opacity:0; animation:flow 1.2s linear infinite; pointer-events:none; }
+.flow.acf{ stroke:var(--ac); } .flow.dcf{ stroke:var(--dc); } .flow.resf{ stroke:var(--res); } .flow.batf{ stroke:var(--bat); }
+.flow.disf{ stroke:var(--fault); }
+.flow.rev{ animation-direction:reverse; }
+@keyframes flow{ to{ stroke-dashoffset:-28; } }
+.legend{ display:flex; flex-wrap:wrap; gap:4px 14px; font-size:13px; color:var(--muted); margin-top:6px; }
+.legend i{ display:inline-block; width:18px; height:4px; border-radius:2px; vertical-align:middle; margin-right:5px; }
+.toggles{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+.tog{ border:1.5px solid var(--line); background:var(--panel); border-radius:20px; padding:5px 12px; cursor:pointer; font-size:14px; }
+.tog[aria-pressed="true"]{ border-color:var(--ink); background:var(--ink); color:var(--paper); }
+.info{ min-height:60px; }
+.info table{ width:100%; border-collapse:collapse; font-size:14px; }
+.info td{ padding:3px 0; border-bottom:1px solid var(--grid); }
+.info td:last-child{ text-align:right; font-family:var(--cond); font-weight:600; font-variant-numeric:tabular-nums; }
+.explain{ font-size:14.5px; line-height:1.55; }
+.explain p{ margin:0 0 6px; }
+.swlist{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:6px; }
+.swi{ border:1px solid var(--line); border-radius:6px; padding:5px 8px; font-size:13px; display:flex; justify-content:space-between; gap:6px; }
+.swi b{ font-family:var(--cond); } .swi span{ font-family:var(--cond); font-weight:600; color:var(--muted); }
+.swi.on{ border-color:var(--on); } .swi.on span{ color:var(--on); }
+.swi.pwm span{ color:var(--ctl); }
+
+/* ---- système ---- */
+.sys text{ font-family:var(--cond); fill:var(--ink); }
+.sys .blk{ stroke-width:2; }
+.seq{ display:flex; flex-wrap:wrap; gap:4px; margin:4px 0 0; padding:0; list-style:none; counter-reset:s; }
+.seq li{ counter-increment:s; font-size:13px; padding:4px 8px; border:1px solid var(--line); border-radius:4px; color:var(--muted); }
+.seq li::before{ content:counter(s) ". "; font-family:var(--cond); }
+.seq li.done{ color:var(--ink); border-color:var(--ink); }
+.seq li.cur{ background:var(--ink); color:var(--paper); border-color:var(--ink); }
+
+/* ---- oscilloscope ---- */
+.scopebar{ display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; margin-bottom:8px; font-size:14px; }
+.scopebar select{ border:1px solid var(--line); background:var(--panel); border-radius:5px; padding:4px 6px; }
+.chip{ display:inline-flex; align-items:center; gap:4px; }
+.chip i{ width:10px; height:10px; border-radius:2px; display:inline-block; }
+.scopewrap{ background:var(--scope); border-radius:8px; padding:6px; }
+.trace{ display:flex; flex-wrap:wrap; align-items:center; gap:4px; font-size:13.5px; }
+.trace span{ border:1px solid var(--line); border-radius:4px; padding:3px 7px; background:var(--panel2); }
+.trace span b{ font-family:var(--cond); font-variant-numeric:tabular-nums; }
+.trace em{ font-style:normal; color:var(--muted); }
+
+/* ---- tableaux ---- */
+table.t{ width:100%; border-collapse:collapse; font-size:14px; }
+table.t th{ text-align:left; font-weight:600; color:var(--muted); border-bottom:1.5px solid var(--ink); padding:5px 8px 5px 0; font-size:13px; white-space:nowrap; }
+table.t td{ border-bottom:1px solid var(--grid); padding:5px 8px 5px 0; vertical-align:top; }
+table.t td.n{ font-family:var(--cond); font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap; }
+.tag{ display:inline-block; font-size:11.5px; font-weight:600; padding:0 6px; border-radius:3px; border:1px solid currentColor; font-family:var(--cond); }
+.tag.sim{ color:var(--ctl); } .tag.th{ color:var(--dc); } .tag.nor{ color:var(--warn); } .tag.est{ color:var(--ac); }
+.pass{ color:var(--on); font-weight:700; } .fail{ color:var(--fault); font-weight:700; }
+.lossbar{ display:flex; height:22px; border-radius:4px; overflow:hidden; border:1px solid var(--line); margin:6px 0; }
+.lossbar div{ height:100%; }
+.bars{ display:grid; grid-template-columns:auto 1fr auto; gap:4px 8px; align-items:center; font-size:13.5px; }
+.bars .b{ height:12px; background:var(--grid); border-radius:3px; overflow:hidden; } .bars .b div{ height:100%; }
+
+/* ---- réglages ---- */
+details.set{ margin-top:18px; background:var(--panel); border:1px solid var(--line); border-radius:8px; }
+details.set summary{ cursor:pointer; padding:12px 14px; font-weight:700; font-size:16px; }
+.setgrid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px 20px; padding:4px 14px 16px; }
+.field label{ display:flex; justify-content:space-between; font-size:13.5px; color:var(--muted); margin-bottom:3px; gap:8px; }
+.field label b{ color:var(--ink); font-family:var(--cond); font-weight:600; }
+.field select,.field input[type=number]{ width:100%; border:1px solid var(--line); background:var(--panel2); border-radius:5px; padding:7px 8px; }
+.field input[type=range]{ width:100%; accent-color:var(--ac); }
+.field .note{ margin-top:3px; }
+.check{ display:flex; gap:8px; align-items:flex-start; font-size:14px; }
+.fset{ grid-column:1/-1; font-weight:700; font-size:14px; border-top:1px solid var(--line); padding-top:10px; margin-top:2px; }
+.warnmsg{ color:var(--warn); font-size:13px; }
+
+/* ---- PCB ---- */
+.pcb text{ font-family:var(--cond); fill:var(--silk); font-size:12px; }
+.pcb .brd{ fill:var(--pcb); stroke:#1d3b2c; stroke-width:3; }
+.pcb .cmp{ cursor:pointer; }
+.pcb .cmp rect,.pcb .cmp circle{ stroke:#0d1a14; stroke-width:1.2; }
+.pcb .cmp.sel rect,.pcb .cmp.sel circle{ stroke:#fff; stroke-width:2.5; }
+.pcb .zone{ fill:none; stroke-width:1.5; stroke-dasharray:4 4; }
+.pcb .zl{ font-size:11px; font-weight:600; }
+.pcb .trk{ fill:none; stroke:var(--copper); stroke-width:5; stroke-linecap:round; opacity:.8; }
+.pcb .glow{ filter:drop-shadow(0 0 4px #ffd27a); }
+
+.veh text,.ctl text{ font-family:var(--cond); fill:var(--ink); font-size:13px; }
+.veh .m,.ctl .m{ fill:var(--muted); font-size:12px; }
+.veh .body{ fill:var(--panel2); stroke:var(--ink); stroke-width:2; }
+.veh .el{ cursor:pointer; } .veh .el rect{ fill:var(--panel); stroke:var(--ink); stroke-width:1.5; }
+.veh .el.sel rect{ stroke:var(--ctl); stroke-width:3; } .veh .el.flt rect{ stroke:var(--fault); stroke-width:3; fill:color-mix(in srgb,var(--fault) 15%,var(--panel)); }
+.veh .el.act rect{ stroke:var(--on); stroke-width:2.5; }
+.veh .cable{ fill:none; stroke:var(--line); stroke-width:7; stroke-linecap:round; }
+.veh .can{ fill:none; stroke:var(--ctl); stroke-width:1.6; stroke-dasharray:5 4; }
+.veh .can.live{ animation:flow 1s linear infinite; }
+.ctl .bx{ fill:var(--panel); stroke:var(--ctl); stroke-width:1.5; } .ctl .pl{ fill:var(--panel2); stroke:var(--ink); stroke-width:1.5; }
+.ctl .sv{ fill:var(--panel); stroke:var(--fault); stroke-width:1.5; }
+.ctl .ar{ fill:none; stroke:var(--ctl); stroke-width:1.5; marker-end:url(#arw); } .ctl .pw{ fill:none; stroke:var(--ac); stroke-width:4; }
+.ctl .sn{ fill:none; stroke:var(--muted); stroke-width:1.3; stroke-dasharray:4 3; marker-end:url(#arg); }
+.ctl .en{ fill:none; stroke:var(--fault); stroke-width:1.5; stroke-dasharray:6 4; marker-end:url(#arr); }
+.ctl .v{ fill:var(--ctl); font-weight:600; font-size:12.5px; } .ctl .ecu{ fill:none; stroke:var(--ctl); stroke-width:1.5; stroke-dasharray:8 5; }
+.modgrid{ display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:8px; }
+.mod{ border:1px solid var(--line); border-radius:6px; padding:5px 6px; font-size:12.5px; font-family:var(--cond); }
+.mod b{ display:block; font-size:13px; } .mod .bar{ height:5px; background:var(--grid); border-radius:3px; margin-top:3px; overflow:hidden; } .mod .bar div{ height:100%; background:var(--bat); }
+.mod.hi{ border-color:var(--warn); }
+.st-ok{ color:var(--on); font-weight:600; } .st-al{ color:var(--warn); font-weight:600; } .st-f{ color:var(--fault); font-weight:700; }
+@media (max-width:560px){ .modgrid{ grid-template-columns:repeat(2,1fr);} }
+@media (max-width:980px){ .dash{ grid-template-columns:repeat(3,1fr); } .grid2{ grid-template-columns:1fr; } }
+@media (max-width:560px){
+  .wrap{ padding:10px 10px 30px; }
+  .dash{ grid-template-columns:repeat(2,1fr); }
+  .big{ font-size:22px; }
+  .btn{ padding:7px 11px; }
+  .cmdbar .sp{ display:none; }
+}
+@media (prefers-reduced-motion: reduce){ .flow{ animation:none; stroke-dasharray:none; } }
+</style>
+</head>
+<body><p style="margin:0;padding:12px 20px;font:600 16px/1.4 system-ui,sans-serif"><a href="../index.html#lab" style="color:inherit">← Saad Mahfoudi · lab</a></p>
+<div class="wrap">
+<header class="top">
+  <div class="brand">
+    <h1>EV OBC <span>Digital Lab</span></h1>
+    <p id="cfgline">Configuration A : 7,4 kW, 230 Vac 50 Hz monophasé, batterie 300–420 V</p>
+  </div>
+  <div class="statebox">
+    <div class="state-pill" id="statePill"><i></i><span id="stateTxt">Arrêt</span></div>
+    <button class="iconbtn" id="themeBtn" aria-label="Changer de thème">◐</button>
+  </div>
+</header>
+
+<div class="cmdbar">
+  <button class="btn go" id="bStart">Démarrer</button>
+  <button class="btn stop" id="bStop">Arrêter</button>
+  <button class="btn" id="bPause">Pause</button>
+  <button class="btn" id="bStep" title="Avance d'une période réseau (20 ms)">Pas 20 ms</button>
+  <button class="btn" id="bReset">Réinitialiser</button>
+  <button class="btn demo" id="bDemo">Lancer la démo</button>
+  <span class="sp"></span>
+  <div class="speed" role="group" aria-label="Vitesse de simulation">
+    <button data-sp="slow" aria-pressed="false">Ralenti</button>
+    <button data-sp="normal" aria-pressed="true">Normal</button>
+    <button data-sp="fast" aria-pressed="false">Rapide</button>
+  </div>
+</div>
+
+<section class="dash" aria-label="Tableau de bord">
+  <div class="cell ac"><h3>Entrée AC <b id="dFreq">50,00 Hz</b></h3>
+    <div class="big" id="dVg">0<small>V</small></div>
+    <div class="kv"><span>Courant</span><span id="dIg">0,0 A</span><span>Puissance</span><span id="dPin">0,00 kW</span></div></div>
+  <div class="cell ac"><h3>PFC <b id="dPfcTop">Totem-pole</b></h3>
+    <div class="big" id="dPF">—<small>PF</small></div>
+    <div class="kv"><span>THD i</span><span id="dTHD">—</span><span>η PFC</span><span id="dEtaPfc">—</span></div></div>
+  <div class="cell dcb"><h3>Bus DC <b id="dVdcRef">réf. 400 V</b></h3>
+    <div class="big" id="dVdc">0<small>V</small></div>
+    <div class="kv"><span>Ondulation</span><span id="dRip">—</span><span>Radiateur</span><span id="dTemp">40 °C</span></div></div>
+  <div class="cell res"><h3>DC/DC <b id="dDcTop">LLC</b></h3>
+    <div class="big" id="dFsw">—<small>kHz</small></div>
+    <div class="kv"><span id="dGainL">Gain M</span><span id="dGain">—</span><span>η DC/DC</span><span id="dEtaDc">—</span></div></div>
+  <div class="cell bat"><h3>Batterie <b id="dSocT">SOC 20 %</b></h3>
+    <div class="big" id="dVb">355<small>V</small></div>
+    <div class="kv"><span>Courant</span><span id="dIb">0,0 A</span><span>Puissance</span><span id="dPb">0,00 kW</span></div>
+    <div class="socbar"><div id="dSoc"></div></div></div>
+  <div class="cell"><h3>Charge <b id="dEta">η OBC —</b></h3>
+    <div class="modes" id="dModes"><span data-m="CC">CC</span><span data-m="CV">CV</span><span data-m="DONE">Terminé</span><span data-m="FAULT" class="">Défaut</span></div>
+    <div class="kv"><span>Énergie</span><span id="dE">0,00 kWh</span><span>Durée (acc.)</span><span id="dTc">0 min</span></div></div>
+</section>
+<div class="leds" id="leds"></div>
+<div class="faultbar" id="faultBar"></div>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="sys" aria-selected="true">Système</button>
+  <button role="tab" data-tab="veh" aria-selected="false">Véhicule et BMS</button>
+  <button role="tab" data-tab="sch" aria-selected="false">Schéma et commande</button>
+  <button role="tab" data-tab="pcb" aria-selected="false">PCB</button>
+  <button role="tab" data-tab="osc" aria-selected="false">Oscilloscope</button>
+  <button role="tab" data-tab="ana" aria-selected="false">Analyse</button>
+  <button role="tab" data-tab="tst" aria-selected="false">Tests</button>
+  <button role="tab" data-tab="doc" aria-selected="false">Documentation</button>
+</nav>
+
+<!-- SYSTÈME -->
+<section class="panel show" id="p-sys">
+  <div class="grid2">
+    <div class="card"><h4>Flux d'énergie</h4><p class="sub">Épaisseur proportionnelle à la puissance. Gris : arrêt, bleu : veille, vert : actif, rouge : défaut.</p>
+      <svg class="sys" id="sysSvg" viewBox="0 0 360 440" role="img" aria-label="Flux d'énergie du réseau à la batterie"></svg></div>
+    <div>
+      <div class="card"><h4>Séquence de démarrage</h4>
+        <ol class="seq" id="seq"><li data-s="PRECHARGE">Pré-charge</li><li data-s="PFC_START">Démarrage PFC</li><li data-s="DC_REG">Régulation bus DC</li><li data-s="DCDC_START">Démarrage DC/DC</li><li data-s="CC">Charge CC</li><li data-s="CV">Charge CV</li><li data-s="DONE">Terminé</li></ol></div>
+      <div class="card" style="margin-top:14px"><h4>Ce qui se passe maintenant</h4><div class="explain" id="explainSys"></div></div>
+      <div class="card" style="margin-top:14px"><h4>Tendance de charge</h4><p class="sub">SOC, Vbat et Ibat sur le temps batterie accéléré.</p><canvas id="trend" height="270"></canvas>
+        </div>
+    </div>
+  </div>
+</section>
+
+<!-- VÉHICULE -->
+<section class="panel" id="p-veh">
+  <div class="card"><h4>Chaîne de charge dans le véhicule</h4><p class="sub">Borne → câble → prise → OBC → boîte de jonction HV → batterie, avec les échanges CAN entre OBC, BMS et VCU. Touchez un élément.</p>
+    <div class="hscroll"><svg class="veh" id="vehSvg" viewBox="0 0 900 440" style="min-width:640px"></svg></div>
+    <div class="legend"><span><i style="background:var(--ac)"></i>AC 230 V</span><span><i style="background:var(--dc)"></i>DC HT (sortie OBC)</span><span><i style="background:var(--bat)"></i>Courant batterie</span><span><i style="background:var(--ctl)"></i>CAN / pilote CP</span><span><i style="background:var(--fault)"></i>Défaut</span></div></div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="card"><h4>Élément sélectionné</h4><div class="info" id="vehInfo"><p class="note">Touchez la borne, l’OBC, la boîte de jonction, le BMS, le VCU ou un module.</p></div></div>
+    <div class="card"><h4>Borne et véhicule (IEC 61851-1)</h4><div id="cpBox"></div></div>
+  </div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="card"><h4>BMS : pack 100s en 10 modules</h4><p class="sub">Dispersion de capacité des cellules ±1 % (INITIAL ESTIMATE). Le BMS abaisse la consigne pour que la cellule la plus haute ne dépasse pas 4,20 V.</p><div id="bmsBox"></div></div>
+    <div class="card"><h4>Messages CAN échangés</h4><p class="sub">Identifiants et noms illustratifs, pas une DBC constructeur. Valeurs issues du modèle.</p><div class="hscroll"><table class="t" id="canT"></table></div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h4>Signaux de la chaîne, de la source à la batterie</h4><p class="sub">Valeur simulée, seuil de protection et état. Alerte au-delà de 90 % du seuil.</p><div class="hscroll"><table class="t" id="sigT"></table></div></div>
+  <div class="card" style="margin-top:14px"><h4>Défauts : injection et journal</h4><p class="sub">Injectez pendant la charge. Le défaut coupe la MLI, ouvre les contacteurs et décharge le bus. « Réinitialiser » acquitte.</p>
+    <div class="toggles" id="injBtns"></div><div class="hscroll"><table class="t" id="faultT"></table></div></div>
+</section>
+
+<!-- SCHÉMA -->
+<section class="panel" id="p-sch">
+  <div class="toggles">
+    <button class="tog" id="tFlow" aria-pressed="true">Flux de courant</button>
+    <button class="tog" id="tCtl" aria-pressed="true">Signaux de commande</button>
+  </div>
+  <div class="card" style="margin-bottom:14px"><h4>Chaîne complète : ponts de conversion, pré-charge, décharge active, câbles</h4><p class="sub">Réseau → K1 et Rpre → pont PFC → bus DC avec Rdis/Qdis → pont primaire → Tx → pont secondaire → K+ K− → batterie. Le courant suit l’état réel ; la décharge (rouge) s’active à l’arrêt, en fin de charge et sur défaut.</p>
+    <div class="hscroll"><svg class="sch ctl" id="chainSvg" viewBox="0 0 1160 330" style="min-width:760px"></svg></div></div>
+  <div class="grid2">
+    <div class="card"><h4 id="schPfcTitle">Étage PFC</h4><div class="hscroll"><svg class="sch" id="schPfc" viewBox="0 0 520 312"></svg></div></div>
+    <div class="card"><h4 id="schDcTitle">Étage DC/DC</h4><div class="hscroll"><svg class="sch" id="schDc" viewBox="0 0 545 312"></svg></div></div>
+  </div>
+  <div class="legend" style="margin:8px 2px"><span><i style="background:var(--ac)"></i>Courant AC</span><span><i style="background:var(--dc)"></i>Courant bus DC</span><span><i style="background:var(--res)"></i>Courant résonant / HF</span><span><i style="background:var(--bat)"></i>Courant batterie</span><span><i style="background:var(--ctl)"></i>Commande</span><span><i style="background:var(--fault)"></i>Défaut</span></div>
+  <div class="grid2" style="margin-top:6px">
+    <div class="card"><h4>Chronogramme de commutation</h4><p class="sub" id="pwmSub">Reconstruit à partir du rapport cyclique moyen et de f<sub>sw</sub> (niveau 1).</p><canvas id="pwm" height="230"></canvas></div>
+    <div class="card"><h4>Composant sélectionné</h4><div class="info" id="compInfo"><p class="note">Touchez un interrupteur, une inductance, un condensateur ou le transformateur.</p></div>
+      <h4 style="margin-top:12px">État des interrupteurs</h4><div class="swlist" id="swList"></div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h4>Commande numérique en boucle fermée</h4><p class="sub">Capteurs → ADC → ECU OBC (DSP) → MLI → drivers → interrupteurs. Valeurs en direct.</p>
+    <div class="hscroll"><svg class="ctl" id="ctlSvg" viewBox="0 0 822 470" style="min-width:640px"></svg></div></div>
+  <div class="card" style="margin-top:14px"><h4>Explication du circuit</h4><div class="explain" id="explainSch"></div></div>
+</section>
+
+<!-- PCB -->
+<section class="panel" id="p-pcb">
+  <div class="grid2">
+    <div class="card"><h4 id="pcbTitle">Implantation conceptuelle</h4><p class="sub">Vue de dessus pédagogique. Pas un routage industriel : CEM, thermique, lignes de fuite et DRC restent à vérifier.</p>
+      <svg class="pcb" id="pcbSvg" viewBox="0 0 380 600"></svg></div>
+    <div>
+      <div class="card"><h4>Zones</h4>
+        <div class="legend" style="flex-direction:column;align-items:flex-start;gap:6px">
+          <span><i style="background:#E0803F"></i>HT primaire (réseau, PFC, bus DC, pont primaire)</span>
+          <span><i style="background:#6FA8DC"></i>Barrière d'isolement renforcée (transformateur, drivers isolés)</span>
+          <span><i style="background:#7CCB8E"></i>HT secondaire (redresseur, sortie batterie)</span>
+          <span><i style="background:#B7A7E8"></i>Basse tension : contrôle, capteurs, CAN</span>
+          <span><i style="background:#999"></i>Plaque froide sous les semi-conducteurs (pointillés)</span></div></div>
+      <div class="card" style="margin-top:14px"><h4>Composant sélectionné</h4><div class="info" id="pcbInfo"><p class="note">Touchez un composant de la carte.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- OSCILLOSCOPE -->
+<section class="panel" id="p-osc">
+  <div class="card">
+    <div class="scopebar">
+      <span class="chip"><i style="background:#F29A55"></i><select id="ch1"></select></span>
+      <span class="chip"><i style="background:#6FD3E0"></i><select id="ch2"></select></span>
+      <span class="chip"><i style="background:#C7B3F5"></i><select id="ch3"></select></span>
+      <label>Base de temps <select id="tdiv"><option value="0.001">1 ms/div</option><option value="0.002">2 ms/div</option><option value="0.005" selected>5 ms/div</option><option value="0.01">10 ms/div</option><option value="0.02">20 ms/div</option></select></label>
+      <button class="tog" id="oFreeze" aria-pressed="false">Figer</button>
+      <button class="tog" id="oFFT" aria-pressed="false">FFT courant réseau</button>
+      <button class="tog" id="oRip" aria-pressed="true">Enveloppe ondulation iL</button>
+    </div>
+    <div class="scopewrap"><canvas id="scope" height="300"></canvas></div>
+    <p class="note" id="scopeNote">Échelle automatique par voie. Touchez l'écran pour placer un curseur.</p>
+  </div>
+  <div class="card" style="margin-top:14px"><h4>Chaîne de commande PFC en direct</h4><div class="trace" id="tracePfc"></div>
+    <h4 style="margin-top:12px">Chaîne de commande DC/DC en direct</h4><div class="trace" id="traceDc"></div></div>
+</section>
+
+<!-- ANALYSE -->
+<section class="panel" id="p-ana">
+  <div class="grid2">
+    <div class="card"><h4>Mesures sur la dernière période réseau</h4><table class="t" id="measT"></table></div>
+    <div class="card"><h4>Rendement et pertes</h4><div id="lossBox"></div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h4>Harmoniques du courant réseau</h4><p class="sub" id="harmSub"></p><div class="hscroll"><table class="t" id="harmT"></table></div></div>
+  <div class="card" style="margin-top:14px"><h4>Comparaison des topologies</h4>
+    <p class="sub">Mesures simulées côte à côte, sans score global. Le balayage relance une simulation en arrière-plan pour chaque combinaison (SOC 40 %, puissance réglée).</p>
+    <div class="cmdbar" style="margin:6px 0 10px"><button class="btn" id="bSnap">Ajouter le point actuel</button><button class="btn" id="bSweep">Balayer toutes les topologies</button><button class="btn" id="bClr">Vider</button></div>
+    <div class="hscroll"><table class="t" id="cmpT"></table></div></div>
+</section>
+
+<!-- TESTS -->
+<section class="panel" id="p-tst">
+  <div class="card"><h4>Tests automatiques</h4><p class="sub">Chaque test relance une simulation indépendante avec la topologie et les paramètres courants, puis compare aux critères.</p>
+    <div class="cmdbar" style="margin:6px 0 10px"><button class="btn go" id="bTests">Lancer les 14 tests</button><span class="note" id="testSum"></span></div>
+    <div class="hscroll"><table class="t" id="testT"></table></div></div>
+</section>
+
+<!-- DOCS -->
+<section class="panel" id="p-doc"></section>
+
+<details class="set" id="settings" open>
+  <summary>Réglages et injection de défauts</summary>
+  <div class="setgrid" id="setGrid"></div>
+</details>
+</div>
+
+<script>
+/* =====================================================================
+   EV OBC DIGITAL LAB — NOYAU DE SIMULATION (Niveau 1 : modèle moyen)
+   Séparation portable : PARAMÈTRES / PLANT / CONTRÔLE / MESURE / SUPERVISION
+   ===================================================================== */
+// ---------- PARAMÈTRES (équivalent OBC_parameters.m) ----------
+const P0 = {
+  Vrms:230, fgrid:50, Pnom:7400, Pset:7400, VdcRef:400, adaptiveVdc:true,
+  L:300e-6, C:2e-3, Rpre:15, Rbleed:1e5, Rdis:200, fswPFC:50e3, tdead:100e-9,
+  Ns:100, Qah:50, soc0:0.20, R0:0.12, R1:0.10, tau1:30, Vcv:420, IccSet:32, Iend:1.5,
+  fr:100e3, Ln:5, Z0:6.4, n:1.11, fmin:65e3, fmax:200e3,
+  fsDAB:100e3, Lk:15e-6, nPS:0.86, fsPS:100e3,
+  Lo:200e-6, Rs:0.05, Kacc:2000, Ievse:32, Tbat0:25, RthB:0.1, CthB:8000, spread:0.01, Vcell_ov:4.25, Tbat_max:55, Tamb:40, Rth:0.12, Cth:400, dt:20e-6
+};
+// Valeurs marquées INITIAL ESTIMATE (modifiables) — documentées dans l'onglet Docs
+const ESTIMATES = ['L','C','Rpre','Z0','Ln','n','Lk','nPS','Lo','Rs','R0','R1','tau1','Rth','Cth'];
+let P = Object.assign({}, P0);
+const DV = {};
+function derive(){
+  DV.Vpk = Math.SQRT2*P.Vrms;
+  DV.Lr = P.Z0/(2*Math.PI*P.fr); DV.Cr = 1/(2*Math.PI*P.fr*P.Z0); DV.Lm = P.Ln*DV.Lr;
+  DV.IpkNom = Math.SQRT2*P.Pnom/P.Vrms; DV.Imax = 1.2*DV.IpkNom;
+  // Boucle de courant PFC : bande passante fsw/10, Kp = L·ωc, zéro du PI une décade sous ωc
+  DV.wci = 2*Math.PI*5000; DV.Kpi = P.L*DV.wci; DV.Kii = DV.Kpi*DV.wci/10;
+  // Boucle de tension : plant dVdc/dÎ = Vpk/(2·C·Vdc) ; bande passante 10 Hz << 100 Hz
+  DV.wv = 2*Math.PI*10; DV.Gv = DV.Vpk/(2*P.C*P.VdcRef); DV.Kpv = DV.wv/DV.Gv; DV.Kiv = DV.Kpv*DV.wv/5;
+  DV.Nma = Math.round(1/(2*50*P.dt));          // moyenne glissante 10 ms (rejette l'ondulation 100 Hz)
+  // PLL SOGI : ωn = 2π·20 Hz, ζ = 0,707
+  DV.wn = 2*Math.PI*20; DV.KpP = 2*0.707*DV.wn; DV.KiP = DV.wn*DV.wn;
+  // Boucle courant DC/DC : bande passante (Rs+Kp)/Lo
+  DV.Kpo = 0.4; DV.Kio = 200; DV.Kpd = 0.5; DV.Kid = 300; DV.tauDAB = 0.4e-3;
+  DV.Kicv = 600;
+}
+derive();
+
+const PFC_T = {
+  totem:{name:'Totem-pole bridgeless', short:'Totem-pole', ok:true, R:0.09, vfB:0, vfD:0, psw:10, bidir:true, il:1,
+    semis:'Q1/Q2 GaN 650 V (jambe rapide 50 kHz), Q3/Q4 Si (jambe lente 50 Hz)',
+    pros:'Pas de pont de diodes, rendement élevé, bidirectionnel (V2G possible)',
+    cons:'Pic de courant au passage par zéro, exige des semi-conducteurs sans recouvrement (GaN/SiC), commande plus délicate'},
+  diode:{name:'Pont de diodes + boost', short:'Diode + boost', ok:true, R:0.07, vfB:1.8, vfD:1.2, psw:24, bidir:false, il:1,
+    semis:'4 diodes de pont, 1 MOSFET Si SJ, 1 diode SiC',
+    pros:'Simple, robuste, commande classique', cons:'3 chutes de tension semi-conducteur dans le chemin, unidirectionnel'},
+  inter:{name:'Boost entrelacé 2 phases (180°)', short:'Entrelacé', ok:true, R:0.05, vfB:1.8, vfD:1.2, psw:26, bidir:false, il:2,
+    semis:'4 diodes de pont, 2 MOSFET, 2 diodes SiC, 2 inductances',
+    pros:'Ondulation d\u2019entrée réduite, répartition thermique', cons:'Pont de diodes conservé, plus de composants, unidirectionnel'},
+  bridgeless:{name:'Bridgeless (dual boost)', short:'Bridgeless', ok:true, R:0.07, vfB:0.9, vfD:1.2, psw:22, bidir:false, il:1,
+    semis:'2 MOSFET, 2 diodes SiC, 2 inductances',
+    pros:'Une chute de diode en moins que le boost classique', cons:'Mode commun plus bruyant (CEM), 2 inductances, unidirectionnel'},
+  vienna:{name:'Redresseur Vienna', short:'Vienna', ok:false, why:'Topologie triphasée : réservée aux configurations B/C (400 Vac 3~), non simulées dans cette V1.'},
+  afe:{name:'AFE 6 interrupteurs', short:'AFE', ok:false, why:'Pont triphasé : réservé aux configurations B/C (400 Vac 3~), non simulées dans cette V1.'}
+};
+const DC_T = {
+  llc:{name:'LLC pont complet', short:'LLC', kind:'fha', bidir:false, extra:0, sec:'Redresseur synchrone SR1–SR4', tank:'Lr, Cr, Lm', ctl:'fréquence',
+    pros:'ZVS au primaire, ZCS au secondaire, rendement élevé', cons:'Plage de gain limitée, gain non linéaire, burst à faible charge'},
+  cllc:{name:'CLLC symétrique', short:'CLLC', kind:'fha', bidir:true, extra:6, sec:'Pont actif Q9–Q12', tank:'Lr1, Cr1 / Cr2, Lr2', ctl:'fréquence',
+    pros:'Comme le LLC, avec transfert inverse (V2G)', cons:'Deux réservoirs résonants, conception magnétique plus complexe'},
+  dab:{name:'Dual Active Bridge', short:'DAB', kind:'dab', bidir:true, extra:0, sec:'Pont actif Q9–Q12', tank:'Lk (fuite)', ctl:'déphasage φ',
+    pros:'Bidirectionnel naturel, commande simple par déphasage', cons:'Perte du ZVS si le rapport de tension s\u2019écarte de 1, courant de circulation'},
+  psfb:{name:'Pont complet à déphasage', short:'PSFB', kind:'psfb', bidir:false, extra:0, sec:'Diodes D5–D8 + filtre Lo', tank:'Lk (fuite)', ctl:'déphasage (Deff)',
+    pros:'Fréquence fixe, commande linéaire', cons:'ZVS perdu à faible charge, pertes des diodes de sortie, sonnerie au secondaire'}
+};
+
+// ---------- BATTERIE : table OCV(SOC) par cellule NMC ----------
+const SOC_T = [0,0.05,0.10,0.20,0.30,0.40,0.50,0.60,0.70,0.80,0.90,0.95,1.00];
+const OCV_T = [3.00,3.30,3.45,3.55,3.62,3.67,3.72,3.79,3.87,3.96,4.06,4.12,4.20];
+function interp(x,X,Y){ if(x<=X[0])return Y[0]; for(let i=1;i<X.length;i++){ if(x<=X[i]){const r=(x-X[i-1])/(X[i]-X[i-1]); return Y[i-1]+r*(Y[i]-Y[i-1]);} } return Y[Y.length-1]; }
+function OCV(soc){ return P.Ns*interp(soc,SOC_T,OCV_T); }
+const CELLF=Array.from({length:100},(_,i)=>1+Math.sin(i*2.39+0.7)*Math.cos(i*0.61));
+function cellF(i){ return 1+P.spread*(CELLF[i]-1); }
+function OCVcell(soc){ return interp(soc,SOC_T,OCV_T); }
+function cellSoc(i){ return clamp(S.soc0+(S.soc-S.soc0)/cellF(i),0,1.05); }
+function cellV(i){ return OCVcell(cellSoc(i)) + (R0of(S.soc)*S.Ib + S.vrc)/P.Ns; }
+let CMIN=0; function findCmin(){ let m=9; CELLF.forEach((f,i)=>{ if(cellF(i)<m){m=cellF(i);CMIN=i;} }); }
+function R0of(soc){ return P.R0*(1+0.6*Math.max(0,0.2-soc)/0.2); }
+
+// ---------- LLC : gain FHA ----------
+function gainFHA(fn,Q,Ln){ const a=1+1/Ln-1/(Ln*fn*fn), b=Q*(fn-1/fn); return 1/Math.sqrt(a*a+b*b); }
+function peakFn(Q,Ln){ let best=0.3,bm=0; for(let fn=0.3;fn<=1.0001;fn+=0.01){const m=gainFHA(fn,Q,Ln); if(m>bm){bm=m;best=fn;}} return best; }
+
+const STATES = {OFF:'Arrêt',PRECHARGE:'Pré-charge',PFC_START:'Démarrage PFC',DC_REG:'Régulation bus DC',DCDC_START:'Démarrage DC/DC',CC:'Charge CC',CV:'Charge CV',DONE:'Charge terminée',STOPPED:'Arrêté',FAULT:'Défaut'};
+
+function makeState(){
+  return { t:0, st:'OFF', tSt:0, thg:0, vg:0, fg:50,
+    sa:0, sb:0, thP:0, wP:2*Math.PI*50, pllI:0, pllErr:0, pllAmp:0, fP:50, lockT:0, pllLocked:false,
+    iL:0, Vdc:0, m:0, iref:0, Ipk:0, vInt:0, cInt:0, VrefRamp:0, VdcF:0, VdcMeas:0,
+    maBuf:new Float32Array(DV.Nma), maSum:0, maIdx:0,
+    inputConnected:true, relay:false, pfcOn:false, dcOn:false, contactor:false, activeDischarge:false,
+    disT0:0, dis60:null, disV0:0, iDis:0, soc:P.soc0, soc0:P.soc0, Tbat:P.Tbat0, Vreq:P.Vcv, Ireq:P.IccSet, derate:1, VcellMax:0, cellSpreadV:0, vrc:0, Ib:0, Iref:0, IrefRamp:0, cvInt:0, oInt:0, fsw:P.fr, fn:1, gain:1, Q:0, phi:0, Deff:0,
+    sat:'', burst:false, Vs:0, Vterm:OCV(P.soc0), Ipri:0, Impk:0,
+    PdcdcIn:0, PdcFilt:0, pLossPFC:0, iDCpfc:0, lossDC:{cond:0,rect:0,core:0,sw:0,cu:0},
+    Ths:P.Tamb, E:0, Ein:0, tCharge:0, VdcRefAct:P.VdcRef, pkT:0, pkFn:0.6,
+    pfcTop:'totem', dcTop:'llc', inj:{}, fault:null, faultLog:[], events:[],
+    meas:{}, cyc:{v:new Float32Array(3000), i:new Float32Array(3000), n:0, pg:0, ppfc:0, pdcin:0, pbat:0, lpfc:0, ldc:0, vmin:1e9, vmax:0, ibmin:1e9, ibmax:0, lastTh:0},
+    uvT:0, okT:0, doneT:0, cmdStop:false };
+}
+findCmin();
+let S = makeState();
+function go(st){ S.st=st; S.tSt=S.t; S.okT=0; S.events.push({t:S.t, st}); if(S.events.length>60)S.events.shift(); }
+function clamp(x,a,b){ return x<a?a:(x>b?b:x); }
+
+// ---------- COMMANDES SUPERVISION ----------
+function cmdStart(){
+  if(S.st==='FAULT') return false;
+  if(S.st==='OFF'){ go('PRECHARGE'); S.inputConnected=true; S.relay=false; S.activeDischarge=false; return true; }
+  if(S.st==='STOPPED'||S.st==='DONE'){
+    S.activeDischarge=false; S.inputConnected=true; S.relay=false; go('PRECHARGE');
+    return true;
+  }
+  return false;
+}
+function safeState(){ S.pfcOn=false; S.dcOn=false; S.contactor=false; S.relay=false; S.inputConnected=false; S.activeDischarge=true; S.disT0=S.t; S.dis60=null; S.disV0=S.Vdc; }
+function cmdStop(){ if(['OFF','FAULT','STOPPED'].includes(S.st))return; safeState(); go('STOPPED'); }
+function startPFC(){ S.pfcOn=true; S.VrefRamp=Math.max(S.Vdc,0); S.vInt=0; S.cInt=0; go('PFC_START'); }
+function trip(code,msg,detail){
+  if(S.st==='FAULT')return;
+  safeState();
+  S.fault={code,msg,detail,t:S.t,st:S.st}; S.faultLog.unshift(S.fault); if(S.faultLog.length>12)S.faultLog.pop();
+  go('FAULT');
+}
+function cmdReset(){ const keep={pfcTop:S.pfcTop, dcTop:S.dcTop}; S=makeState(); Object.assign(S,keep); }
+
+// ---------- CONSIGNE DE CHARGE CC/CV ----------
+function IccLimit(){ const Plim=Math.min(P.Pset, P.Ievse*P.Vrms)*0.955; return Math.min(S.Ireq, Plim/Math.max(S.Vterm,200)); }
+// BMS : consigne tension/courant envoyée par CAN (limite cellule max et déclassement thermique)
+function bmsStep(){
+  const hi=OCVcell(clamp(S.soc0+(S.soc-S.soc0)/cellF(CMIN),0,1.05)) + (R0of(S.soc)*S.Ib+S.vrc)/P.Ns;
+  S.VcellMax=hi; S.cellSpreadV = hi - S.Vterm/P.Ns;
+  S.Vreq = P.Vcv - P.Ns*Math.max(0,S.cellSpreadV);
+  S.derate = S.Tbat>45? Math.max(0.3,1-(S.Tbat-45)/10):1;
+  S.Ireq = P.IccSet*S.derate;
+}
+
+// ---------- PAS DE SIMULATION ----------
+function step(){
+  const dt=P.dt, K=P.Kacc, T=PFC_T[S.pfcTop], Dt=DC_T[S.dcTop];
+  S.t+=dt;
+  // ===== PLANT : réseau =====
+  S.fg = P.fgrid + (S.inj.grid_freq?6:0);
+  const Vr = S.inj.grid_loss?0:P.Vrms;
+  S.thg += 2*Math.PI*S.fg*dt; if(S.thg>2*Math.PI)S.thg-=2*Math.PI;
+  const vg = Math.SQRT2*Vr*Math.sin(S.thg); S.vg=vg;
+
+  // ===== CONTRÔLE : PLL SOGI =====
+  { const k=1.414, w=S.wP;
+    S.sa += w*(k*(vg-S.sa)-S.sb)*dt; S.sb += w*S.sa*dt;
+    const amp=Math.hypot(S.sa,S.sb); S.pllAmp=amp;
+    const e = amp>30 ? (S.sa*Math.cos(S.thP)+S.sb*Math.sin(S.thP))/amp : 0; S.pllErr=e;
+    if(amp>30) S.pllI += DV.KiP*e*dt;
+    S.pllI=clamp(S.pllI,-2*Math.PI*15,2*Math.PI*15);
+    S.wP = clamp(2*Math.PI*50 + DV.KpP*e + S.pllI, 2*Math.PI*35, 2*Math.PI*65);
+    const prev=S.thP; S.thP += S.wP*dt; if(S.thP>2*Math.PI) S.thP-=2*Math.PI;
+    S.fP += (S.wP/(2*Math.PI)-S.fP)*dt/0.02;
+    if(Math.abs(e)<0.05 && amp>0.7*DV.Vpk){ S.lockT+=dt; } else S.lockT=0;
+    S.pllLocked = S.lockT>0.06;
+    S.wrapped = S.thP<prev;
+  }
+
+  // ===== MESURE : Vdc filtré (moyenne glissante 10 ms) =====
+  const VdcMeas = S.Vdc*(S.inj.vdc_sensor?0.85:1); S.VdcMeas=VdcMeas;
+  S.maSum += VdcMeas - S.maBuf[S.maIdx]; S.maBuf[S.maIdx]=VdcMeas; S.maIdx=(S.maIdx+1)%DV.Nma;
+  S.VdcF = S.maSum/DV.Nma;
+
+  // ===== SUPERVISION =====
+  supervise();
+
+  // ===== PFC : contrôle + plant =====
+  const Vdc=S.Vdc; let iDC=0, pX=0; S.m=0;
+  if(S.inputConnected){
+    if(S.pfcOn){
+      const tgt = S.VdcRefAct;
+      S.VrefRamp += clamp(tgt-S.VrefRamp,-400*dt,400*dt);
+      const ev = S.VrefRamp - S.VdcF;
+      const VpkE = Math.max(S.pllAmp,50);
+      const Iff = 2*S.PdcFilt/VpkE;
+      let Ipk = Iff + DV.Kpv*ev + S.vInt;
+      if(Ipk>DV.Imax){ Ipk=DV.Imax; if(ev<0)S.vInt+=DV.Kiv*ev*dt; }
+      else if(Ipk<0){ Ipk=0; if(ev>0)S.vInt+=DV.Kiv*ev*dt; }
+      else S.vInt+=DV.Kiv*ev*dt;
+      if(VdcMeas>S.VdcRefAct+25){ Ipk=0; } // limiteur de surtension rapide (inhibe la consigne)
+      S.Ipk=Ipk;
+      const iref = Ipk*Math.sin(S.thP); S.iref=iref;
+      const ei = iref - S.iL;
+      const u = DV.Kpi*ei + S.cInt;
+      let m = (vg-u)/Math.max(Vdc,1);
+      if(m>1)m=1; else if(m<-1)m=-1; else S.cInt += DV.Kii*ei*dt;   // anti-windup par intégration conditionnelle
+      S.m=m;
+      const vdt = (S.iL>0.3?1:(S.iL<-0.3?-1:S.iL/0.3))*Vdc*P.tdead*P.fswPFC; // erreur de temps mort (non compensée)
+      S.iL += (vg - m*Vdc - vdt - T.R*S.iL)/P.L*dt;
+      if(!T.bidir && S.iL*vg<0) S.iL=0;       // pont de diodes : courant non réversible
+      iDC = m*S.iL;
+      const ai=Math.abs(S.iL);
+      pX = (T.vfB + T.vfD*Math.abs(vg)/Math.max(Vdc,1))*ai + T.psw*ai/(2/Math.PI*DV.IpkNom) + 25;
+    } else if(S.relay){                       // redressement passif (diodes de corps)
+      const s = S.iL!==0?Math.sign(S.iL):Math.sign(vg);
+      if(S.iL===0 && Math.abs(vg)<=Vdc){ S.iL=0; }
+      else { let inew = S.iL + (vg - s*Vdc - T.R*S.iL)/P.L*dt; if(inew*s<0)inew=0; S.iL=inew; }
+      iDC=Math.abs(S.iL); S.iref=0; S.Ipk=0;
+    } else {                                  // pré-charge par résistance
+      const ex=Math.abs(vg)-Vdc; S.iL = ex>0 ? Math.sign(vg)*ex/P.Rpre : 0; iDC=Math.abs(S.iL); S.iref=0;
+    }
+  } else { S.iL=0; S.iref=0; S.Ipk=0; }
+  S.iDCpfc=iDC; S.pLossPFC=pX;
+
+  // ===== DC/DC + BATTERIE =====
+  const ocv=OCV(S.soc), r0=R0of(S.soc);
+  S.Vterm = ocv + S.vrc + r0*S.Ib;
+  let Pin=0; const L={cond:0,rect:0,core:0,sw:0,cu:0};
+  if(S.dcOn && S.contactor){
+    let Iref = chargeRef();
+    if(S.inj.ibat_cmd) Iref=45;
+    S.Iref=Iref;
+    const e = Iref - S.Ib;
+    const Vdcx=Math.max(S.Vdc,50);
+    if(Dt.kind==='fha'){
+      const VsStar = S.Vterm + P.Rs*Iref + DV.Kpo*e + S.oInt;
+      const Mstar = VsStar*P.n/Vdcx;
+      const Rl = S.Vterm/Math.max(S.Ib,0.3); const Rac = 8*P.n*P.n*Rl/(Math.PI*Math.PI);
+      const Q = clamp(P.Z0/Rac,0,3); S.Q=Q;
+      if(S.t-S.pkT>2e-4){ S.pkFn=peakFn(Q,P.Ln); S.pkT=S.t; }
+      const fnMin=Math.max(P.fmin/P.fr, S.pkFn*1.05), fnMax=P.fmax/P.fr;
+      const Mhi=gainFHA(fnMin,Q,P.Ln), Mlo=gainFHA(fnMax,Q,P.Ln);
+      let fn, sat='';
+      if(Mstar>=Mhi){ fn=fnMin; sat='fmin'; }
+      else if(Mstar<=Mlo){ fn=fnMax; sat='fmax'; }
+      else { let a=fnMin,b=fnMax; for(let k=0;k<28;k++){ const c=(a+b)/2; if(gainFHA(c,Q,P.Ln)>Mstar)a=c; else b=c; } fn=(a+b)/2; }
+      if(!sat) S.oInt += DV.Kio*e*dt; else if((sat==='fmin'&&e<0)||(sat==='fmax'&&e>0)) S.oInt += DV.Kio*e*dt;
+      S.oInt=clamp(S.oInt,-40,40);
+      const M=gainFHA(fn,Q,P.Ln); S.fn=fn; S.fsw=fn*P.fr; S.gain=M; S.sat=sat;
+      S.burst = (sat==='fmax' && e<0);
+      S.Vs = S.burst?0:M*Vdcx/P.n;
+      S.Ib += (S.Vs - ocv - S.vrc - (r0+P.Rs)*S.Ib)/P.Lo*dt; if(S.Ib<0)S.Ib=0;
+      S.Impk = P.n*S.Vterm/(4*DV.Lm*S.fsw)*(S.burst?0:1);
+      S.Ipri = Math.sqrt(Math.pow(Math.PI*S.Ib/(2*Math.SQRT2*P.n),2)+Math.pow(S.Impk/Math.sqrt(3),2));
+      L.cond=S.Ipri*S.Ipri*0.10; L.rect=Math.pow(Math.PI*S.Ib/(2*Math.SQRT2),2)*0.03; L.core=S.burst?8:20; L.sw=(S.burst?1:4)+Dt.extra; L.cu=P.Rs*S.Ib*S.Ib;
+      Pin = S.Vs*S.Ib + L.cond+L.rect+L.core+L.sw;
+    } else if(Dt.kind==='psfb'){
+      const VsStar = S.Vterm + P.Rs*Iref + DV.Kpo*e + S.oInt;
+      let D = VsStar*P.nPS/Vdcx, sat='';
+      if(D>0.95){D=0.95;sat='Dmax';} else if(D<0){D=0;sat='Dmin';}
+      if(!sat) S.oInt+=DV.Kio*e*dt; S.oInt=clamp(S.oInt,-40,40);
+      S.Deff=D; S.sat=sat; S.phi=D*180; S.fsw=P.fsPS; S.gain=D; S.burst=false;
+      S.Vs = D*Vdcx/P.nPS;
+      S.Ib += (S.Vs - ocv - S.vrc - (r0+P.Rs)*S.Ib)/P.Lo*dt; if(S.Ib<0)S.Ib=0;
+      S.Ipri = S.Ib/P.nPS*Math.sqrt(Math.max(D,0.05));
+      L.cond=S.Ipri*S.Ipri*0.10; L.rect=2*1.1*S.Ib; L.core=20; L.sw=12+18*Math.max(0,1-S.Ib/15); L.cu=P.Rs*S.Ib*S.Ib;
+      Pin = S.Vs*S.Ib + L.cond+L.rect+L.core+L.sw;
+    } else { // DAB
+      const ioStar = Math.max(0, Iref + DV.Kpd*e + S.oInt);
+      const Kd = Vdcx/(2*Math.PI*Math.PI*P.fsDAB*P.Lk*P.n);
+      let X = ioStar/Kd, sat='';
+      if(X>Math.PI*Math.PI/4){ X=Math.PI*Math.PI/4; sat='φmax'; }
+      const phi=(Math.PI-Math.sqrt(Math.PI*Math.PI-4*X))/2;
+      if(!sat) S.oInt+=DV.Kid*e*dt; S.oInt=clamp(S.oInt,-10,10);
+      const io = Kd*phi*(Math.PI-phi);
+      S.phi=phi*180/Math.PI; S.sat=sat; S.fsw=P.fsDAB; S.burst=false;
+      S.Ib += (io - S.Ib)*dt/DV.tauDAB; if(S.Ib<0)S.Ib=0;
+      S.Vs = S.Vterm + P.Rs*S.Ib; S.gain = P.n*S.Vterm/Vdcx;
+      const dr=S.gain;
+      S.Ipri=(S.Ib/P.n)*(1.1+0.6*Math.abs(1-dr));
+      L.cond=S.Ipri*S.Ipri*0.10; L.rect=Math.pow(S.Ib*1.1,2)*0.03; L.core=20;
+      L.sw=8+((Math.abs(1-dr)>0.15 && S.Ib<10)?25:0); L.cu=P.Rs*S.Ib*S.Ib;
+      Pin = S.Vs*S.Ib + L.cond+L.rect+L.core+L.sw;
+    }
+  } else {
+    S.Iref=0; S.burst=false;
+    if(S.contactor){ S.Ib = Math.max(0, S.Ib - S.Vterm/P.Lo*dt); } else S.Ib=0;
+    S.Vs=0; S.Ipri=0; S.Impk=0;
+    if(S.dcOn){ L.core=20; Pin=20; }
+  }
+  S.lossDC=L; S.PdcdcIn=Pin;
+  S.PdcFilt += (Pin - S.PdcFilt)*dt/0.005;
+
+  // ===== PLANT : bus DC =====
+  const iBleed = S.Vdc/(S.activeDischarge?P.Rdis:P.Rbleed);
+  S.Vdc += (iDC - pX/Math.max(S.Vdc,20) - Pin/Math.max(S.Vdc,20) - iBleed)/P.C*dt;
+  if(S.Vdc<0)S.Vdc=0;
+  if(S.activeDischarge && S.dis60===null && S.Vdc<60) S.dis60=S.t-S.disT0;
+  S.iDis = S.activeDischarge? S.Vdc/P.Rdis : 0;
+
+  // ===== PLANT lents (accélérés ×Kacc) : SOC, polarisation, thermique =====
+  const Pbat = S.Vterm*S.Ib;
+  S.soc = clamp(S.soc + S.Ib*dt*K/(P.Qah*3600), 0, 1);
+  S.vrc += (S.Ib*P.R1 - S.vrc)/P.tau1*dt*K;
+  S.Tbat += (R0of(S.soc)*S.Ib*S.Ib + S.vrc*S.Ib - (S.Tbat-P.Tbat0)/(P.RthB*(S.inj.bat_cool?20:1)))/P.CthB*dt*K;
+  bmsStep();
+  const Rth = P.Rth*(S.inj.fan?6:1);
+  const Ploss = (S.pfcOn?(pX + T.R*S.iL*S.iL):0) + (Pin>0?Math.max(0,Pin-Pbat):0);
+  S.Ths += (Ploss - (S.Ths-P.Tamb)/Rth)/P.Cth*dt*K;
+  S.E += Pbat*dt*K/3600; S.Ein += vg*S.iL*dt*K/3600;
+  if(S.st==='CC'||S.st==='CV') S.tCharge += dt*K;
+
+  // ===== Vdc adaptatif (LLC/CLLC/DAB) =====
+  if(P.adaptiveVdc && Dt.kind!=='psfb' && S.contactor){ S.VdcRefAct = clamp(P.n*S.Vterm,360,420); }
+  else if(!S.contactor && !(S.st==='DCDC_START')){ S.VdcRefAct = P.VdcRef; }
+  if(!P.adaptiveVdc || Dt.kind==='psfb') S.VdcRefAct=P.VdcRef;
+
+  // ===== MESURE par période réseau =====
+  measure(vg, Pbat, iDC, pX, Pin, T);
+
+  // ===== PROTECTIONS =====
+  protect();
+}
+
+function chargeRef(){
+  const Icc=IccLimit(), dt=P.dt;
+  if(S.st==='DCDC_START'){ if(S.Vterm>=S.Vreq){ go('CV'); S.cvInt=S.IrefRamp; return S.cvInt; } S.IrefRamp=Math.min(S.IrefRamp+Icc*dt/0.2, Icc); return S.IrefRamp; }
+  if(S.st==='CC'){ if(S.Vterm>=S.Vreq){ go('CV'); S.cvInt=Icc; } return Icc; }
+  if(S.st==='CV'){
+    S.cvInt = clamp(S.cvInt + DV.Kicv*(S.Vreq-S.Vterm)*dt, 0, Icc);
+    return S.cvInt;
+  }
+  return 0;
+}
+
+function supervise(){
+  const dt=P.dt;
+  switch(S.st){
+    case 'PRECHARGE':
+      S.inputConnected=true; S.relay=false;
+      if((S.t-S.tSt>0.3 || (S.t-S.tSt>0.05 && S.disV0>0)) && S.pllLocked && S.Vdc>0.95*DV.Vpk && Math.abs(Math.sin(S.thP))<0.08){ S.relay=true; startPFC(); }
+      else if(S.t-S.tSt>3) trip('PRECH','Échec pré-charge', `Vdc = ${S.Vdc.toFixed(0)} V après 3 s (seuil ${(0.95*DV.Vpk).toFixed(0)} V)`);
+      break;
+    case 'PFC_START':
+      if(Math.abs(S.VdcF-S.VdcRefAct)<4 && Math.abs(S.VrefRamp-S.VdcRefAct)<1){ if(!S.okT)S.okT=S.t; if(S.t-S.okT>0.1) go('DC_REG'); } else S.okT=0;
+      if(S.t-S.tSt>1.5) trip('SOFTSTART','Soft-start PFC non abouti', `Vdc filtré = ${S.VdcF.toFixed(0)} V après 1,5 s`);
+      break;
+    case 'DC_REG':
+      if(S.t-S.tSt>0.2){ S.contactor=true; S.dcOn=true; S.IrefRamp=0; S.oInt=0; S.cvInt=0; go('DCDC_START'); }
+      break;
+    case 'DCDC_START':
+      if(S.IrefRamp>=IccLimit()-1e-6 && S.t-S.tSt>0.05) go('CC');
+      break;
+    case 'CV':
+      if(S.Ib<P.Iend){ if(!S.doneT)S.doneT=S.t; if(S.t-S.doneT>0.05){ safeState(); go('DONE'); } } else S.doneT=0;
+      break;
+  }
+}
+
+function protect(){
+  if(S.st==='FAULT'||S.st==='OFF')return;
+  const run=['DC_REG','DCDC_START','CC','CV'].includes(S.st);
+  if(S.Vdc>450) return trip('DC_OV','Surtension bus DC',`Vdc = ${S.Vdc.toFixed(0)} V > 450 V`);
+  if(run && S.pfcOn && S.Vdc<330) return trip('DC_UV','Sous-tension bus DC',`Vdc = ${S.Vdc.toFixed(0)} V < 330 V`);
+  if(Math.abs(S.iL)>65) return trip('AC_OC','Surintensité réseau',`|i| = ${Math.abs(S.iL).toFixed(1)} A > 65 A crête`);
+  if(S.contactor && S.Vterm>426) return trip('BAT_OV','Surtension batterie (BMS)',`Vbat = ${S.Vterm.toFixed(1)} V > 426 V`);
+  if(S.contactor && S.VcellMax>P.Vcell_ov) return trip('CELL_OV','Surtension cellule (BMS)',`Vcell max = ${S.VcellMax.toFixed(3)} V > ${P.Vcell_ov} V`);
+  if(S.Tbat>P.Tbat_max) return trip('BAT_OT','Surtempérature batterie (BMS)',`Tbat = ${S.Tbat.toFixed(1)} °C > ${P.Tbat_max} °C`);
+  if(S.Ib>36) return trip('BAT_OC','Surintensité batterie (BMS)',`Ibat = ${S.Ib.toFixed(1)} A > 36 A`);
+  if(S.Ths>100) return trip('OTP','Surtempérature radiateur',`T = ${S.Ths.toFixed(0)} °C > 100 °C`);
+  if(S.pllLocked && Math.abs(S.fP-50)>2.5 && S.st!=='STOPPED' && S.st!=='DONE') return trip('GRID_F','Fréquence réseau hors plage (PLL)',`f PLL = ${S.fP.toFixed(2)} Hz, plage 47,5–52,5 Hz`);
+  if(S.inputConnected && S.st!=='PRECHARGE' && S.pllAmp<0.6*DV.Vpk){ S.uvT+=P.dt; if(S.uvT>0.02) return trip('AC_UV','Perte ou creux du réseau',`Amplitude PLL = ${S.pllAmp.toFixed(0)} V < ${(0.6*DV.Vpk).toFixed(0)} V`); } else S.uvT=0;
+  if(S.inj.contactor_open && S.contactor){ S.contactor=false; return trip('CONT','Ouverture contacteur batterie non commandée','Ibat chute à 0 A alors que la consigne est active'); }
+}
+
+function measure(vg,Pbat,iDC,pX,Pin,T){
+  const c=S.cyc;
+  if(c.n<3000){ c.v[c.n]=vg; c.i[c.n]=S.iL; c.n++; }
+  c.pg+=vg*S.iL; c.ppfc+=iDC*S.Vdc-pX; c.pdcin+=Pin; c.pbat+=Pbat; c.lpfc+=pX+T.R*S.iL*S.iL;
+  if(S.Vdc<c.vmin)c.vmin=S.Vdc; if(S.Vdc>c.vmax)c.vmax=S.Vdc;
+  if(S.Ib<c.ibmin)c.ibmin=S.Ib; if(S.Ib>c.ibmax)c.ibmax=S.Ib;
+  if(S.wrapped && c.n>100){
+    const N=c.n, M={};
+    let sv=0,si=0; for(let k=0;k<N;k++){ sv+=c.v[k]*c.v[k]; si+=c.i[k]*c.i[k]; }
+    M.Vrms=Math.sqrt(sv/N); M.Irms=Math.sqrt(si/N);
+    M.P=c.pg/N; M.S=M.Vrms*M.Irms; M.PF=M.S>1?M.P/M.S:0;
+    const H=[]; let v1a=0,v1b=0;
+    for(let h=1;h<=25;h++){ let a=0,b=0; for(let k=0;k<N;k++){ const ang=2*Math.PI*h*k/N; a+=c.i[k]*Math.cos(ang); b+=c.i[k]*Math.sin(ang); }
+      H[h]={rms:Math.hypot(a,b)*2/N/Math.SQRT2, ph:Math.atan2(a,b)};
+      if(h===1){ for(let k=0;k<N;k++){ const ang=2*Math.PI*k/N; v1a+=c.v[k]*Math.cos(ang); v1b+=c.v[k]*Math.sin(ang);} } }
+    M.H=H; M.I1=H[1].rms;
+    let hs=0; for(let h=2;h<=25;h++) hs+=H[h].rms*H[h].rms;
+    M.THD = M.I1>0.5? Math.sqrt(hs)/M.I1 : 0;
+    const phV=Math.atan2(v1a,v1b); M.phi1=H[1].ph-phV; M.DPF=Math.cos(M.phi1);
+    const V1=Math.hypot(v1a,v1b)*2/N/Math.SQRT2; M.Q1=V1*M.I1*Math.sin(-M.phi1);
+    M.Ppfc=c.ppfc/N; M.Pdcin=c.pdcin/N; M.Pbat=c.pbat/N; M.Lpfc=c.lpfc/N;
+    M.etaPFC = M.P>200? M.Ppfc/M.P : 0; M.etaDC = M.Pdcin>200? M.Pbat/M.Pdcin : 0; M.eta = M.P>200? M.Pbat/M.P : 0;
+    M.dVdc=c.vmax-c.vmin; M.dIb=c.ibmax-c.ibmin; M.Ipk=0; for(let k=0;k<N;k++)M.Ipk=Math.max(M.Ipk,Math.abs(c.i[k]));
+    M.f=S.fP; M.t=S.t; M.N=N;
+    S.meas=M;
+    c.n=0;c.pg=0;c.ppfc=0;c.pdcin=0;c.pbat=0;c.lpfc=0;c.vmin=1e9;c.vmax=0;c.ibmin=1e9;c.ibmax=0;
+  }
+}
+
+/* =====================================================================
+   INTERFACE : tableau de bord, schémas, PCB, oscilloscope, analyse, tests
+   ===================================================================== */
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const fmt=(x,d=1)=>(x===undefined||x===null||!isFinite(x))?'—':x.toFixed(d).replace('.',',').replace('-','−');
+const pct=(x,d=1)=>(!x||!isFinite(x))?'—':fmt(x*100,d)+' %';
+let COL={};
+function readCols(){ const cs=getComputedStyle(document.documentElement); ['ac','dc','res','bat','ctl','fault','warn','ink','muted','line','grid','panel','panel2','on','off','stby','paper'].forEach(k=>COL[k]=cs.getPropertyValue('--'+k).trim()); }
+readCols();
+
+let speed='normal', paused=false, activeTab='sys', showFlow=true, showCtl=true, selComp=null;
+const STEPS={slow:10, normal:250, fast:1500};
+const RUNNING=['PFC_START','DC_REG','DCDC_START','CC','CV'];
+
+/* ---------------- REGISTRE DES COMPOSANTS ---------------- */
+const COMPS={};
+function reg(id,kind,label){ COMPS[id]={kind,label}; }
+
+/* ---------------- PRIMITIVES DE SCHÉMA ---------------- */
+const W=d=>`<path class="w" d="${d}"/>`;
+const NODE=(x,y)=>`<circle class="node" cx="${x}" cy="${y}" r="3"/>`;
+const FLOW=(id,d,c)=>`<path id="f_${id}" class="flow ${c}" d="${d}"/>`;
+function mos(x,yc,id,lab,left){
+  reg(id,'mos',lab);
+  const tx=left?x-16:x+16, an=left?'end':'start';
+  return `<g class="comp" data-id="${id}" id="c_${id}"><rect class="b" x="${x-10}" y="${yc-16}" width="20" height="32" rx="3"/>`+
+   `<path class="g" d="M${x-2} ${yc-10}V${yc+10}M${x+3} ${yc-10}V${yc+10}M${x-10} ${yc}H${x-2}"/>`+
+   `<text x="${tx}" y="${yc+2}" text-anchor="${an}">${lab}</text><text class="gate" id="g_${id}" x="${tx}" y="${yc+15}" text-anchor="${an}"></text></g>`;
+}
+function indH(x1,y,x2,id,lab){ reg(id,'L',lab); const r=(x2-x1)/8; let d=`M${x1} ${y}`; for(let k=0;k<4;k++)d+=` a${r} ${r} 0 0 1 ${2*r} 0`;
+  return `<g class="comp" data-id="${id}" id="c_${id}"><rect x="${x1}" y="${y-r-6}" width="${x2-x1}" height="${r+12}" fill="transparent"/><path class="g" d="${d}"/><text x="${(x1+x2)/2}" y="${y-r-8}" text-anchor="middle">${lab}</text></g>`; }
+function indV(x,y1,y2,id,lab){ reg(id,'L',lab); const r=(y2-y1)/8; let d=`M${x} ${y1}`; for(let k=0;k<4;k++)d+=` a${r} ${r} 0 0 1 0 ${2*r}`;
+  return `<g class="comp" data-id="${id}" id="c_${id}"><rect x="${x-4}" y="${y1}" width="${r+12}" height="${y2-y1}" fill="transparent"/><path class="g" d="${d}"/><text x="${x+r+6}" y="${(y1+y2)/2+4}">${lab}</text></g>`; }
+function capV(x,y1,y2,id,lab){ reg(id,'C',lab); const m=(y1+y2)/2;
+  return `<g class="comp" data-id="${id}" id="c_${id}"><rect x="${x-15}" y="${m-12}" width="30" height="24" fill="transparent"/><path class="w" d="M${x} ${y1}V${m-5}M${x} ${m+5}V${y2}"/><path class="g" style="stroke-width:2.6" d="M${x-14} ${m-5}H${x+14}M${x-14} ${m+5}H${x+14}"/><text x="${x+18}" y="${m+4}">${lab}</text></g>`; }
+function capH(x1,y,x2,id,lab){ reg(id,'C',lab); const m=(x1+x2)/2;
+  return `<g class="comp" data-id="${id}" id="c_${id}"><rect x="${m-12}" y="${y-15}" width="24" height="30" fill="transparent"/><path class="w" d="M${x1} ${y}H${m-5}M${m+5} ${y}H${x2}"/><path class="g" style="stroke-width:2.6" d="M${m-5} ${y-12}V${y+12}M${m+5} ${y-12}V${y+12}"/><text x="${m}" y="${y-17}" text-anchor="middle">${lab}</text></g>`; }
+function diodeV(x,y1,y2,id,lab,left){ reg(id,'D',lab); const m=(y1+y2)/2; const tx=left?x-14:x+14, an=left?'end':'start';
+  return `<g class="comp" data-id="${id}" id="c_${id}"><path class="w" d="M${x} ${y1}V${m-7}M${x} ${m+7}V${y2}"/><path d="M${x-9} ${m+7}H${x+9}L${x} ${m-7}Z" style="fill:var(--panel);stroke:var(--ink);stroke-width:1.5"/><path class="g" d="M${x-9} ${m-7}H${x+9}"/><text x="${tx}" y="${m+4}" text-anchor="${an}">${lab}</text></g>`; }
+function acSrc(x,y,r){ reg('src','src','Réseau'); return `<g class="comp" data-id="src"><circle cx="${x}" cy="${y}" r="${r}" style="fill:var(--panel);stroke:var(--ink);stroke-width:1.6"/><path class="g" d="M${x-9} ${y} q4.5 -9 9 0 t9 0"/></g>`; }
+function box(x,y,w,h,id,lines){ reg(id,'box',lines[0]); let t=''; lines.forEach((l,i)=>t+=`<text x="${x+w/2}" y="${y+h/2+4+(i-(lines.length-1)/2)*15}" text-anchor="middle" ${i?'class="m"':''}>${l}</text>`);
+  return `<g class="comp" data-id="${id}" id="c_${id}"><rect class="box" x="${x}" y="${y}" width="${w}" height="${h}" rx="4"/>${t}</g>`; }
+function batt(x,y1,y2){ reg('bat','bat','Batterie HV'); const m=(y1+y2)/2;
+  return `<g class="comp" data-id="bat"><rect x="${x-16}" y="${m-16}" width="32" height="32" fill="transparent"/><path class="w" d="M${x} ${y1}V${m-8}M${x} ${m+8}V${y2}"/><path class="g" style="stroke-width:2.6" d="M${x-14} ${m-8}H${x+14}M${x-8} ${m-2}H${x+8}M${x-14} ${m+3}H${x+14}M${x-8} ${m+8}H${x+8}"/><text x="${x-18}" y="${y2+18}" text-anchor="middle">Batterie</text></g>`; }
+function xfmr(x,y1,y2){ reg('Tx','Tx','Transformateur HF'); const r=(y2-y1)/8; let d1=`M${x} ${y1}`, d2=`M${x+30} ${y1}`;
+  for(let k=0;k<4;k++){ d1+=` a${r} ${r} 0 0 1 0 ${2*r}`; d2+=` a${r} ${r} 0 0 0 0 ${2*r}`; }
+  return `<g class="comp" data-id="Tx" id="c_Tx"><rect x="${x-2}" y="${y1}" width="34" height="${y2-y1}" fill="transparent"/><path class="g" d="${d1}"/><path class="g" d="${d2}"/><path class="g" style="stroke-width:2" d="M${x+13} ${y1}V${y2}M${x+17} ${y1}V${y2}"/><text x="${x+15}" y="${y2+18}" text-anchor="middle">Tx n=${fmt(P.n,2)}</text></g>`; }
+
+/* ---------------- SCHÉMA PFC ---------------- */
+function drawPfc(){
+  const t=S.pfcTop; let s='',f='';
+  s+=acSrc(28,222,15)+W('M28 207V150H60')+W('M28 237V295H60');
+  s+=`<text x="10" y="264" class="m">v<tspan dy="3" font-size="9">g</tspan></text>`;
+  if(t==='totem'){
+    s+=W('M104 150H118')+W('M196 150H236')+W('M104 295H290V150H336');
+    s+=`<path class="rail" d="M236 30H505M236 270H505"/>`+W('M236 30V270')+W('M336 30V270');
+    s+=indH(118,150,196,'Lb','Lboost')+capV(440,30,270,'Cdc','Cdc');
+    s+=mos(236,90,'Q1','Q1',true)+mos(236,210,'Q2','Q2',true)+mos(336,90,'Q3','Q3')+mos(336,210,'Q4','Q4');
+    s+=NODE(236,150)+NODE(336,150)+NODE(236,30)+NODE(336,30)+NODE(236,270)+NODE(336,270)+NODE(440,30)+NODE(440,270);
+    s+=`<text x="236" y="16" text-anchor="middle" class="m">jambe rapide 50 kHz</text><text x="352" y="16" class="m">jambe lente 50 Hz</text>`;
+    f+=FLOW('posC','M28 207V150H236V270H336V150H290V295H28V237','acf')+FLOW('posT','M28 207V150H236V30H440V270H336V150H290V295H28V237','acf');
+    f+=FLOW('negC','M28 237V295H290V150H336V30H236V150H28V207','acf')+FLOW('negT','M28 237V295H290V150H336V30H440V270H236V150H28V207','acf');
+  } else if(t==='bridgeless'){
+    s+=W('M104 150H118')+W('M196 150H236')+W('M104 295H118')+W('M196 295H300V150H336');
+    s+=`<path class="rail" d="M236 30H505M236 270H505"/>`+W('M236 150V270')+W('M336 150V270');
+    s+=indH(118,150,196,'L1','L1')+indH(118,295,196,'L2','L2')+capV(440,30,270,'Cdc','Cdc');
+    s+=diodeV(236,30,150,'Da','Da',true)+mos(236,210,'Q1','Qa',true)+diodeV(336,30,150,'Db','Db')+mos(336,210,'Q2','Qb');
+    s+=NODE(236,150)+NODE(336,150)+NODE(236,270)+NODE(336,270)+NODE(440,30)+NODE(440,270);
+    f+=FLOW('posC','M28 207V150H236V270H336V150H300V295H28V237','acf')+FLOW('posT','M28 207V150H236V30H440V270H336V150H300V295H28V237','acf');
+    f+=FLOW('negC','M28 237V295H300V150H336V270H236V150H28V207','acf')+FLOW('negT','M28 237V295H300V150H336V30H440V270H236V150H28V207','acf');
+  } else {
+    s+=W('M104 150H118')+W('M104 295H118')+box(118,120,58,190,'br',['Pont','D1–D4']);
+    s+=`<path class="rail" d="M176 270H505M290 30H505"/>`;
+    f+=FLOW('acIn','M28 207V150H118','acf')+FLOW('acRet','M118 295H28V237','acf');
+    if(t==='diode'){
+      s+=W('M176 150H186')+indH(186,150,256,'Lb','Lboost')+W('M256 150H290V270');
+      s+=mos(290,210,'Q1','Q1')+diodeV(290,30,150,'Db','Dboost')+capV(440,30,270,'Cdc','Cdc');
+      s+=NODE(290,150)+NODE(290,270)+NODE(440,30)+NODE(440,270);
+      f+=FLOW('dcC','M176 150H290V270H176','acf')+FLOW('dcT','M176 150H290V30H440V270H176','acf');
+    } else {
+      s+=W('M176 150H190V100H200')+indH(200,100,260,'L1','L1')+W('M260 100H290V270');
+      s+=W('M190 150V200H200')+indH(200,200,260,'L2','L2')+W('M260 200H360V270');
+      s+=mos(290,185,'Q1','Q1')+diodeV(290,30,100,'D1','D1')+mos(360,235,'Q2','Q2')+diodeV(360,30,200,'D2','D2')+capV(440,30,270,'Cdc','Cdc');
+      s+=NODE(190,150)+NODE(290,100)+NODE(360,200)+NODE(290,270)+NODE(360,270)+NODE(440,30)+NODE(440,270)+NODE(360,30);
+      f+=FLOW('p1C','M176 150H190V100H290V270H176','acf')+FLOW('p1T','M176 150H190V100H290V30H440V270H176','acf');
+      f+=FLOW('p2C','M176 150H190V200H360V270H176','acf')+FLOW('p2T','M176 150H190V200H360V30H440V270H176','acf');
+    }
+  }
+  s+=box(60,136,44,172,'emi',['CEM']);
+  s+=`<text x="512" y="34" class="m">+</text><text x="512" y="275" class="m">−</text><text x="498" y="160" text-anchor="middle" class="m" transform="rotate(-90 498 156)">vers DC/DC</text>`;
+  f+=FLOW('bus','M440 30H505','dcf')+FLOW('busR','M505 270H440','dcf');
+  $('#schPfc').innerHTML=s+f;
+  $('#schPfcTitle').textContent='Étage PFC : '+PFC_T[t].name;
+}
+/* ---------------- SCHÉMA DC/DC ---------------- */
+function drawDc(){
+  const t=S.dcTop, Dt=DC_T[t]; let s='',f='';
+  s+=`<path class="rail" d="M8 30H120M8 270H120"/>`+W('M60 30V270')+W('M120 30V270')+W('M60 150H34V295H300V190');
+  s+=`<text x="4" y="22" class="m">+ bus DC</text><text x="4" y="290" class="m">−</text>`;
+  s+=mos(120,90,'Q5','Q5')+mos(120,210,'Q6','Q6')+mos(60,90,'Q7','Q7',true)+mos(60,210,'Q8','Q8',true);
+  s+=NODE(60,150)+NODE(120,150)+NODE(60,30)+NODE(120,30)+NODE(60,270)+NODE(120,270);
+  if(Dt.kind==='fha'){
+    s+=W('M120 150H136')+indH(136,150,186,'Lr',t==='cllc'?'Lr1':'Lr')+capH(186,150,226,'Cr',t==='cllc'?'Cr1':'Cr')+W('M226 150H240V110H300');
+    s+=W('M240 110H270')+indV(270,110,190,'Lm','Lm')+W('M270 190H300')+NODE(240,110)+NODE(270,110)+NODE(270,190);
+  } else {
+    s+=W('M120 150H136')+indH(136,150,206,'Lk','Lk')+W('M206 150H240V110H300');
+  }
+  s+=xfmr(300,110,190);
+  s+=`<path class="iso" d="M315 8V60M315 240V306"/><text x="318" y="20" class="m">isolation</text>`;
+  if(t==='cllc'){ s+=W('M330 110H336')+capH(336,110,362,'Cr2','Cr2')+indH(362,110,392,'Lr2','Lr2')+W('M392 110H396'); }
+  else s+=W('M330 110H396');
+  s+=W('M330 190H396');
+  const secL = t==='psfb'?['Diodes','D5–D8']:(Dt.kind==='dab'||t==='cllc'?['Pont actif','Q9–Q12']:['Redresseur','SR1–SR4']);
+  s+=box(396,78,50,146,'rect',secL);
+  if(t==='psfb'){ s+=W('M446 110H452')+indH(452,110,490,'Lo','Lo')+W('M490 110H528')+capV(505,110,190,'Co','Co')+W('M446 190H528')+batt(528,110,190)+NODE(505,110)+NODE(505,190); }
+  else { s+=W('M446 110H528')+capV(478,110,190,'Co','Co')+W('M446 190H528')+batt(528,110,190)+NODE(478,110)+NODE(478,190); }
+  f+=FLOW('d1','M8 30H120V150H240V110H300V190V295H34V150H60V270H8','resf')+FLOW('d2','M8 30H60V150H34V295H300V190V110H240V150H120V270H8','resf');
+  f+=FLOW('sec','M330 110H396','resf')+FLOW('secB','M396 190H330','resf')+FLOW('batP','M446 110H528V190H446','batf');
+  $('#schDc').innerHTML=s+f;
+  $('#schDcTitle').textContent='Étage DC/DC : '+Dt.name;
+}
+let FL={}, FLS={};
+function bindFlows(){ FL={}; FLS={}; $$('.flow').forEach(e=>{ FL[e.id.slice(2)]=e; }); $$('.sch .comp').forEach(g=>{ if(g.dataset.id) g.addEventListener('click',()=>selectComp(g.dataset.id)); }); }
+function redrawSchematics(){ drawPfc(); drawDc(); drawChain(); bindFlows(); drawPcb(); if(selComp) selectComp(selComp); }
+function setFlow(id,on,rev,mag){
+  const e=FL[id]; if(!e)return;
+  const op = (on&&showFlow)? Math.min(1,0.3+0.7*mag):0;
+  const dur = Math.max(0.35, 1.9-1.5*Math.min(1,mag));
+  const key=op.toFixed(2)+(rev?'r':'f')+dur.toFixed(1);
+  if(FLS[id]===key)return; FLS[id]=key;
+  e.style.opacity=op; e.classList.toggle('rev',!!rev); e.style.animationDuration=dur+'s';
+}
+
+/* ---------------- ÉTAT DES INTERRUPTEURS ---------------- */
+function visualCarrier(period,off){ return ((performance.now()/1000)/period + (off||0))%1; }
+function switchStates(){
+  const out=[], T=S.pfcTop, slow=speed==='slow';
+  const pol = Math.abs(S.iL)>0.2?Math.sign(S.iL):(S.vg>=0?1:-1);
+  const d = S.pfcOn? 1-Math.abs(S.m):0;
+  const vc=visualCarrier(1.2), vc2=visualCarrier(0.9,0.5);
+  const pwm=(id,lab,duty,phase,role)=>{ if(!S.pfcOn){ out.push({id,lab,st:'OFF',txt:'OFF'}); return; }
+    if(slow){ const on=((vc+(phase||0))%1)<duty; out.push({id,lab,st:on?'ON':'OFF',txt:on?'ON':'OFF',role}); }
+    else out.push({id,lab,st:'PWM',txt:(role||'PWM')+' '+fmt(duty*100,0)+' %',role}); };
+  const stat=(id,lab,on)=>out.push({id,lab,st:on?'ON':'OFF',txt:on?'ON':'OFF'});
+  if(T==='totem'){
+    if(pol>0){ pwm('Q1','Q1',1-d,0,'SR'); pwm('Q2','Q2',d); stat('Q3','Q3',false); stat('Q4','Q4',S.pfcOn); }
+    else { pwm('Q1','Q1',d); pwm('Q2','Q2',1-d,0,'SR'); stat('Q3','Q3',S.pfcOn); stat('Q4','Q4',false); }
+    if(slow&&S.pfcOn){ // temps mort visuel
+      const a=out.find(o=>o.id==='Q1'), b=out.find(o=>o.id==='Q2');
+      const ph = pol>0? vc : vc; const act = pol>0?b:a, sr = pol>0?a:b;
+      act.st = ph<d?'ON':'OFF'; sr.st = (ph>d+0.04 && ph<0.96)?'ON':'OFF'; act.txt=act.st; sr.txt=sr.st; }
+  } else if(T==='diode'){ pwm('Q1','Q1',d); }
+  else if(T==='inter'){ pwm('Q1','Q1',d,0); pwm('Q2','Q2',d,0.5); }
+  else if(T==='bridgeless'){ if(pol>0){ pwm('Q1','Qa',d); stat('Q2','Qb',false); } else { stat('Q1','Qa',false); pwm('Q2','Qb',d); } }
+  // DC/DC
+  const Dt=DC_T[S.dcTop], dc=S.dcOn&&!S.burst;
+  const half=(id,lab,A)=>{ if(!dc){ out.push({id,lab,st:'OFF',txt:S.burst&&S.dcOn?'burst':'OFF'}); return; }
+    if(slow){ const on=A?vc2<0.5:vc2>=0.5; out.push({id,lab,st:on?'ON':'OFF',txt:on?'ON':'OFF'}); }
+    else out.push({id,lab,st:'PWM',txt:'50 % '+fmt(S.fsw/1e3,1)+' kHz'}); };
+  if(Dt.kind==='psfb'){
+    half('Q5','Q5',true); half('Q6','Q6',false);
+    if(dc && slow){ const sh=S.Deff/2; const on=((vc2+sh)%1)<0.5; out.push({id:'Q7',lab:'Q7',st:on?'OFF':'ON',txt:on?'OFF':'ON'}); out.push({id:'Q8',lab:'Q8',st:on?'ON':'OFF',txt:on?'ON':'OFF'}); }
+    else if(dc){ out.push({id:'Q7',lab:'Q7',st:'PWM',txt:'φ '+fmt(S.phi,0)+'°'}); out.push({id:'Q8',lab:'Q8',st:'PWM',txt:'φ '+fmt(S.phi,0)+'°'}); }
+    else { out.push({id:'Q7',lab:'Q7',st:'OFF',txt:'OFF'}); out.push({id:'Q8',lab:'Q8',st:'OFF',txt:'OFF'}); }
+  } else { half('Q5','Q5',true); half('Q8','Q8',true); half('Q6','Q6',false); half('Q7','Q7',false); }
+  if(Dt.kind==='dab'||S.dcTop==='cllc'){ out.push({id:'Q9',lab:'Q9–Q12',st:dc?'PWM':'OFF',txt:dc?(Dt.kind==='dab'?'φ '+fmt(S.phi,1)+'°':'SR'):'OFF'}); }
+  return out;
+}
+
+/* ---------------- MISE À JOUR DES FLUX ANIMÉS ---------------- */
+function updateFlows(){
+  const T=S.pfcTop, slow=speed==='slow';
+  const ai=Math.abs(S.iL), mag=Math.min(1,ai/40), pol=Math.abs(S.iL)>0.05?Math.sign(S.iL):(S.vg>=0?1:-1);
+  const conducting = ai>0.05;
+  const d = S.pfcOn?1-Math.abs(S.m):0;
+  const vc=visualCarrier(1.2);
+  let shareC, shareT;
+  if(!S.pfcOn){ shareC=0; shareT=conducting?1:0; }
+  else if(slow){ shareC = vc<d?1:0; shareT=1-shareC; }
+  else { shareC=d; shareT=1-d; }
+  if(T==='totem'||T==='bridgeless'){
+    setFlow('posC',conducting&&pol>0&&shareC>0.02,false,mag*shareC);
+    setFlow('posT',conducting&&pol>0&&shareT>0.02,false,mag*shareT);
+    setFlow('negC',conducting&&pol<0&&shareC>0.02,false,mag*shareC);
+    setFlow('negT',conducting&&pol<0&&shareT>0.02,false,mag*shareT);
+  } else {
+    setFlow('acIn',conducting,pol<0,mag); setFlow('acRet',conducting,pol<0,mag);
+    if(T==='diode'){ setFlow('dcC',conducting&&shareC>0.02,false,mag*shareC); setFlow('dcT',conducting&&shareT>0.02,false,mag*shareT); }
+    else {
+      let c1=shareC,t1=shareT,c2=shareC,t2=shareT;
+      if(slow&&S.pfcOn){ c1=vc<d?1:0; t1=1-c1; const v2=(vc+0.5)%1; c2=v2<d?1:0; t2=1-c2; }
+      setFlow('p1C',conducting&&c1>0.02,false,mag*c1/2+0.1); setFlow('p1T',conducting&&t1>0.02,false,mag*t1/2+0.1);
+      setFlow('p2C',conducting&&c2>0.02,false,mag*c2/2+0.1); setFlow('p2T',conducting&&t2>0.02,false,mag*t2/2+0.1);
+    }
+  }
+  const pb=Math.min(1,S.PdcdcIn/7400);
+  setFlow('bus',S.PdcdcIn>60,false,pb); setFlow('busR',S.PdcdcIn>60,false,pb);
+  const dc=S.dcOn&&S.Ib>0.1&&!S.burst, mi=Math.min(1,S.Ib/25);
+  const vc2=visualCarrier(0.9,0.5);
+  if(slow){ setFlow('d1',dc&&vc2<0.5,false,mi); setFlow('d2',dc&&vc2>=0.5,false,mi); setFlow('sec',dc,vc2>=0.5,mi); setFlow('secB',dc,vc2>=0.5,mi); }
+  else { setFlow('d1',dc,false,mi*0.6); setFlow('d2',dc,false,mi*0.6); setFlow('sec',dc,false,mi*0.6); setFlow('secB',dc,false,mi*0.6); }
+  setFlow('batP',S.Ib>0.1,false,mi);
+}
+let lastSw='';
+function updateSwitches(){
+  const sw=switchStates();
+  sw.forEach(o=>{ const g=$('#c_'+o.id); if(g){ g.classList.toggle('on',o.st==='ON'); const gt=$('#g_'+o.id); if(gt) gt.textContent=showCtl?o.txt:''; } });
+  const html=sw.map(o=>`<div class="swi ${o.st==='ON'?'on':(o.st==='PWM'?'pwm':'')}"><b>${o.lab}</b><span>${o.txt}</span></div>`).join('');
+  if(html!==lastSw){ $('#swList').innerHTML=html; lastSw=html; }
+}
+
+/* ---------------- INFORMATIONS COMPOSANT ---------------- */
+function rippleIL(){ const vg=Math.abs(S.vg), V=Math.max(S.Vdc,1); if(!S.pfcOn)return 0; let d=Math.max(0,1-vg/V); let r=vg*d/(P.L*P.fswPFC); return r; }
+function infoRows(id){
+  const T=PFC_T[S.pfcTop], Dt=DC_T[S.dcTop], M=S.meas||{};
+  const sw=switchStates().find(o=>o.id===id || (id==='Q9'&&o.id==='Q9'));
+  const pfcQ=['Q1','Q2','Q3','Q4'].includes(id), dcQ=['Q5','Q6','Q7','Q8'].includes(id);
+  if(pfcQ){
+    const slowLeg=S.pfcTop==='totem'&&(id==='Q3'||id==='Q4');
+    const gan=S.pfcTop==='totem'&&!slowLeg;
+    return {t:(COMPS[id]?COMPS[id].label:id)+(slowLeg?' (jambe lente)':gan?' (jambe rapide GaN)':''), rows:[
+      ['État',sw?sw.txt:'—'], ['Vds bloqué (≈ Vdc)',fmt(S.Vdc,0)+' V'], ['Courant instantané',fmt(Math.abs(S.iL),1)+' A'],
+      ['Courant crête (période)',fmt(M.Ipk,1)+' A'], ['Fréquence',slowLeg?fmt(S.fP,2)+' Hz':fmt(P.fswPFC/1e3,0)+' kHz'],
+      ['Temps mort',slowLeg?'—':fmt(P.tdead*1e9,0)+' ns'], ['Pertes étage PFC (total)',fmt(M.Lpfc,0)+' W']],
+      d:slowLeg?'Commute à 50 Hz au passage par zéro : relie le neutre au rail DC− (alternance +) ou DC+ (alternance −). Faibles pertes de commutation, Rds(on) bas.':
+        'Interrupteur commandé en MLI. Son rapport cyclique fixe la tension moyenne du point milieu et donc le courant dans l\u2019inductance.'};
+  }
+  if(dcQ){
+    return {t:id+' (pont primaire '+Dt.short+')', rows:[['État',sw?sw.txt:'—'],['Vds bloqué',fmt(S.Vdc,0)+' V'],['I primaire rms',fmt(S.Ipri,1)+' A'],
+      ['Fréquence',fmt(S.fsw/1e3,1)+' kHz'],['Commutation',Dt.kind==='fha'?(S.sat==='fmin'?'limite ZVS':'ZVS (zone inductive)'):(Dt.kind==='psfb'?(S.Ib<15?'ZVS partiel (faible charge)':'ZVS'):(Math.abs(1-S.gain)>0.15&&S.Ib<10?'ZVS perdu':'ZVS'))],
+      ['Pertes conduction pont',fmt(S.lossDC.cond,0)+' W'],['Pertes commutation',fmt(S.lossDC.sw,0)+' W']],
+      d:'Pont complet primaire. Commandé en '+Dt.ctl+'.'};
+  }
+  switch(id){
+    case 'Lb': case 'L1': case 'L2': { const il=T.il>1?S.iL/2:S.iL; return {t:'Inductance boost '+(COMPS[id]?COMPS[id].label:''), rows:[['L',fmt(P.L*1e6,0)+' µH'],['Courant moyen (HF)',fmt(il,1)+' A'],['Ondulation crête-crête',fmt(rippleIL(),2)+' A (théorique)'],['Énergie stockée ½Li²',fmt(0.5*P.L*il*il,3)+' J']], d:'Stocke l\u2019énergie quand l\u2019interrupteur actif conduit, la restitue au bus quand il s\u2019ouvre.'}; }
+    case 'Cdc': return {t:'Condensateur de bus DC', rows:[['C',fmt(P.C*1e3,1)+' mF'],['Tension',fmt(S.Vdc,1)+' V'],['Ondulation 100 Hz',fmt(M.dVdc,1)+' V c-c'],['Théorique P/(ω·C·Vdc)',fmt(Math.max(M.Ppfc||0,0)/(2*Math.PI*50*P.C*Math.max(S.Vdc,1)),1)+' V c-c'],['Énergie ½CV²',fmt(0.5*P.C*S.Vdc*S.Vdc,0)+' J']], d:'Absorbe la puissance fluctuante à 100 Hz du monophasé. Découple PFC et DC/DC.'};
+    case 'Lr': case 'Cr': case 'Lm': case 'Cr2': case 'Lr2': return {t:'Réservoir résonant', rows:[['Lr',fmt(DV.Lr*1e6,2)+' µH'],['Cr',fmt(DV.Cr*1e9,0)+' nF'],['Lm (Ln = '+P.Ln+')',fmt(DV.Lm*1e6,1)+' µH'],['fr',fmt(P.fr/1e3,0)+' kHz'],['fn = fs/fr',fmt(S.fn,3)],['Q',fmt(S.Q,3)],['Gain M',fmt(S.gain,3)],['I magnétisant crête',fmt(S.Impk,1)+' A']], d:'Au-dessus du pic de gain la charge vue par le pont est inductive : le courant retarde sur la tension, ce qui décharge Coss avant la fermeture (ZVS).'};
+    case 'Lk': return {t:'Inductance de fuite Lk', rows:[['Lk',fmt((S.dcTop==='dab'?P.Lk:P.Lk)*1e6,1)+' µH'],['Déphasage φ',fmt(S.phi,1)+'°'],['fs',fmt(S.fsw/1e3,0)+' kHz']], d:S.dcTop==='dab'?'Le DAB transfère P = V1·V2′·φ(π−φ)/(2π²·fs·Lk) : le signe de φ donne le sens du transfert.':'Retarde la montée du courant et permet la commutation douce de la jambe retardée.'};
+    case 'Tx': return {t:'Transformateur HF', rows:[['Rapport n = Np/Ns',fmt(Dt.kind==='psfb'?P.nPS:P.n,2)],['I primaire rms',fmt(S.Ipri,1)+' A'],['Tension secondaire ≈ Vbat',fmt(S.Vterm,0)+' V'],['Pertes noyau (est.)',fmt(S.lossDC.core,0)+' W']], d:'Assure l\u2019isolation galvanique entre réseau et batterie et adapte la tension.'};
+    case 'rect': return {t:DC_T[S.dcTop].sec, rows:[['Courant de sortie',fmt(S.Ib,1)+' A'],['Pertes redressement',fmt(S.lossDC.rect,0)+' W']], d:'Redresse le courant HF vers la batterie.'};
+    case 'Co': return {t:'Condensateur de sortie', rows:[['Tension',fmt(S.Vterm,1)+' V']], d:'Filtre l\u2019ondulation HF du courant redressé.'};
+    case 'Lo': return {t:'Inductance de sortie PSFB', rows:[['Courant',fmt(S.Ib,1)+' A']], d:'Filtre de sortie du pont à déphasage.'};
+    case 'bat': return {t:'Batterie HV (100s, NMC)', rows:[['SOC',pct(S.soc)],['OCV(SOC)',fmt(OCV(S.soc),1)+' V'],['Tension bornes',fmt(S.Vterm,1)+' V'],['Courant',fmt(S.Ib,2)+' A'],['R0',fmt(R0of(S.soc)*1e3,0)+' mΩ'],['Polarisation R1C1',fmt(S.vrc,2)+' V'],['Capacité',fmt(P.Qah,0)+' Ah']], d:'Modèle de Thévenin 1RC : Vbat = OCV(SOC) + R0·I + v_RC, avec I > 0 en charge.'};
+    case 'src': return {t:'Réseau', rows:[['Vrms',fmt(M.Vrms,1)+' V'],['f (PLL)',fmt(S.fP,2)+' Hz'],['θ PLL',fmt(S.thP,2)+' rad'],['Erreur de phase',fmt(S.pllErr,4)],['Verrouillée',S.pllLocked?'oui':'non']], d:'Source 230 V 50 Hz. La PLL SOGI extrait θ pour générer une référence de courant en phase.'};
+    case 'emi': return {t:'Filtre CEM', rows:[['Structure','self de mode commun + condensateurs X/Y']], d:'Non modélisé en niveau 1 (hors bande de la dynamique moyenne). Pertes incluses dans la résistance série.'};
+    case 'br': return {t:'Pont de diodes D1–D4', rows:[['Chute directe (2 diodes)',fmt(T.vfB,1)+' V'],['Courant',fmt(Math.abs(S.iL),1)+' A']], d:'Redresse le réseau avant l\u2019étage boost.'};
+    case 'Db': case 'Da': case 'D1': case 'D2': return {t:'Diode '+id, rows:[['Vf (est.)',fmt(T.vfD||0.9,1)+' V'],['Conduction',S.pfcOn?fmt((Math.abs(S.m))*100,0)+' % de la période':'—']], d:'Conduit quand l\u2019interrupteur associé est ouvert.'};
+  }
+  return {t:id, rows:[], d:''};
+}
+function renderInfo(el,id){
+  const r=infoRows(id);
+  el.innerHTML=`<h4 style="margin:0 0 6px">${r.t}</h4><table>${r.rows.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join('')}</table>${r.d?`<p class="note" style="margin:8px 0 0">${r.d}</p>`:''}`;
+}
+function selectComp(id){ selComp=id; $$('.sch .comp').forEach(g=>g.classList.toggle('sel',g.dataset.id===id)); renderInfo($('#compInfo'),id); }
+
+/* ---------------- VUE SYSTÈME ---------------- */
+function blockState(k){
+  const f=S.fault&&S.st==='FAULT'?S.fault.code:'';
+  const map={grid:['AC_UV','GRID_F'],pfc:['AC_OC','OTP','SOFTSTART','PRECH'],bus:['DC_OV','DC_UV'],dcdc:[],bat:['BAT_OV','BAT_OC','CONT']};
+  if(f && map[k].includes(f)) return 'FAULT';
+  if(k==='grid') return S.pllAmp>0.8*DV.Vpk?(Math.abs(S.iL)>0.3?'ACTIVE':'READY'):'OFF';
+  if(k==='pfc') return S.pfcOn?'ACTIVE':((S.st==='PRECHARGE'||S.relay)?'READY':'OFF');
+  if(k==='bus') return S.Vdc<50?'OFF':((RUNNING.includes(S.st)&&S.st!=='PFC_START')?'ACTIVE':'READY');
+  if(k==='dcdc') return S.dcOn?'ACTIVE':(S.pfcOn?'READY':'OFF');
+  if(k==='bat') return S.Ib>0.1?'ACTIVE':(S.contactor?'READY':'OFF');
+}
+function drawSys(){
+  const blocks=[['grid','Réseau AC',10],['pfc','PFC',100],['bus','Bus DC',190],['dcdc','DC/DC',280],['bat','Batterie HV',370]];
+  let s='';
+  blocks.forEach(([k,l,y])=>{ s+=`<rect id="sb_${k}" class="blk" x="14" y="${y}" width="150" height="56" rx="6"/><text x="26" y="${y+23}" font-size="18" font-weight="700">${l}</text><text id="sbs_${k}" x="26" y="${y+44}" font-size="13"></text><text id="sbv_${k}" x="178" y="${y+24}" font-size="15" font-weight="600"></text><text id="sbw_${k}" x="178" y="${y+44}" font-size="13"></text>`; });
+  [['a1',66,100,'acf'],['a2',156,190,'dcf'],['a3',246,280,'dcf'],['a4',336,370,'batf']].forEach(([id,y1,y2,c])=>{ s+=`<path id="f_${id}" class="flow ${c}" d="M89 ${y1}V${y2}" style="stroke-dasharray:4 8"/>`; });
+  $('#sysSvg').innerHTML=s;
+  ['a1','a2','a3','a4'].forEach(id=>FL[id]=$('#f_'+id));
+}
+const STXT={OFF:'arrêt',READY:'veille',ACTIVE:'actif',FAULT:'défaut',WARNING:'alerte'};
+function updateSys(){
+  const M=S.meas||{}; const live=RUNNING.includes(S.st);
+  const cols={OFF:COL.off,READY:COL.stby,ACTIVE:COL.on,FAULT:COL.fault};
+  const vals={grid:[`${fmt(live?M.Vrms:P.Vrms*(S.inj.grid_loss?0:1),0)} V, ${fmt(live?M.Irms:0,1)} A`, `f = ${fmt(S.fP,2)} Hz`],
+    pfc:[`PF ${live?fmt(M.PF,3):'—'}, THD ${live?pct(M.THD,1):'—'}`, S.pfcOn?`Î = ${fmt(S.Ipk,1)} A, η ${pct(M.etaPFC)}`:(S.st==='PRECHARGE'?`pré-charge via Rpre = ${P.Rpre} Ω`:'MLI inhibée')],
+    bus:[`${fmt(S.Vdc,0)} V`, S.activeDischarge?'décharge active en cours':`réf. ${fmt(S.VdcRefAct,0)} V`],
+    dcdc:[S.dcOn?(DC_T[S.dcTop].kind==='fha'?`${fmt(S.fsw/1e3,1)} kHz, M = ${fmt(S.gain,3)}`:`φ = ${fmt(S.phi,1)}°`):'—', S.dcOn?`η ${pct(M.etaDC)}${S.burst?', burst':''}`:''],
+    bat:[`${fmt(S.Vterm,0)} V, ${fmt(S.Ib,1)} A`, `SOC ${fmt(S.soc*100,1)} %`]};
+  ['grid','pfc','bus','dcdc','bat'].forEach(k=>{ const st=blockState(k); const r=$('#sb_'+k); if(!r)return; r.style.stroke=cols[st]; r.style.fill=`color-mix(in srgb, ${cols[st]} 14%, var(--panel))`;
+    $('#sbs_'+k).textContent=STXT[st]; $('#sbs_'+k).style.fill=cols[st]; $('#sbv_'+k).textContent=vals[k][0]; $('#sbw_'+k).textContent=vals[k][1]; $('#sbw_'+k).style.fill=COL.muted; });
+  const pin=Math.max(0,M.P||0)*(live?1:0), pw=[Math.max(0,S.vg*S.iL)>0?pin:0, S.PdcdcIn, S.PdcdcIn, S.Vterm*S.Ib];
+  ['a1','a2','a3','a4'].forEach((id,i)=>{ const p=[live||S.st==='PRECHARGE'?Math.max(pin,Math.abs(S.iL)>0.1?300:0):0,S.PdcdcIn,S.PdcdcIn,S.Vterm*S.Ib][i]; const e=FL[id]; if(!e)return;
+    const on=p>50&&showFlow; e.style.opacity=on?1:0; e.style.strokeWidth=(3+11*Math.min(1,p/7400)); e.style.animationDuration=Math.max(0.35,1.6-1.2*Math.min(1,p/7400))+'s'; });
+  $$('#seq li').forEach(li=>{ const order=['PRECHARGE','PFC_START','DC_REG','DCDC_START','CC','CV','DONE']; const i=order.indexOf(li.dataset.s), c=order.indexOf(S.st);
+    li.className = li.dataset.s===S.st?'cur':(c>i?'done':''); });
+}
+
+/* ---------------- VUE PCB CONCEPTUELLE ---------------- */
+function drawPcb(){
+  const t=S.pfcTop, Dt=DC_T[S.dcTop]; let s='';
+  const R=(id,x,y,w,h,lab,fill,sub)=>`<g class="cmp" data-id="${id}" id="p_${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${fill}"/><text x="${x+w/2}" y="${y+h/2+(sub?-1:4)}" text-anchor="middle">${lab}</text>${sub?`<text x="${x+w/2}" y="${y+h/2+12}" text-anchor="middle" font-size="10" opacity=".8">${sub}</text>`:''}</g>`;
+  const Cc=(id,x,y,r,lab,fill)=>`<g class="cmp" data-id="${id}" id="p_${id}"><circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/><circle cx="${x}" cy="${y}" r="${r*0.45}" fill="none" stroke="#0d1a14" stroke-width="1"/><text x="${x}" y="${y+r+13}" text-anchor="middle">${lab}</text></g>`;
+  const Z=(x,y,w,h,col,lab)=>`<rect class="zone" x="${x}" y="${y}" width="${w}" height="${h}" rx="6" stroke="${col}"/><text class="zl" x="${x+6}" y="${y+13}" fill="${col}" style="fill:${col}">${lab}</text>`;
+  const semi='#2b2b2b', gan='#3a3f46', mag='#7a5a32', capc='#4d6a8a', ic='#1b1b1b', con='#c8c3b4';
+  s+=`<rect class="brd" x="8" y="8" width="364" height="584" rx="14"/>`;
+  // pistes cuivre (flux de puissance)
+  s+=`<path class="trk" id="trkA" d="M50 48V110H70M120 110H150V175"/><path class="trk" id="trkB" d="M150 200V270H250"/><path class="trk" id="trkC" d="M180 300V350"/><path class="trk" id="trkD" d="M190 380V470"/><path class="trk" id="trkE" d="M190 520V560H290"/>`;
+  s+=Z(16,18,222,392,'#E0803F','HT primaire')+Z(246,18,118,150,'#B7A7E8','BT contrôle')+Z(16,432,348,152,'#7CCB8E','HT secondaire');
+  s+=`<rect x="16" y="414" width="348" height="12" fill="#6FA8DC" opacity=".35"/><text x="190" y="424" text-anchor="middle" font-size="10">barrière d'isolement renforcée</text>`;
+  s+=R('j1',24,34,52,30,'J1','#c8c3b4','AC L/N/PE').replace('fill="#c8c3b4"/><text','fill="#c8c3b4"/><text style="fill:#222"').replace('opacity=".8">AC','opacity=".8" style="fill:#222">AC');
+  s+=R('k1',86,34,62,30,'K1 + Rpre',semi)+R('emi',24,82,96,40,'Filtre CEM','#335a47','self MC + X/Y');
+  // étage PFC
+  s+=`<rect x="100" y="138" width="130" height="118" rx="4" fill="none" stroke="#9aa" stroke-dasharray="3 3"/><text x="226" y="252" text-anchor="end" font-size="9" opacity=".7">plaque froide</text>`;
+  if(t==='totem'){ s+=Cc('Lb',58,175,28,'Lboost',mag)+R('Q1',108,146,30,22,'Q1',gan)+R('Q2',108,176,30,22,'Q2',gan)+R('Q3',150,146,30,22,'Q3',semi)+R('Q4',150,176,30,22,'Q4',semi)+R('gd1',188,146,36,52,'GD',ic,'isolés'); }
+  else if(t==='diode'){ s+=R('br',108,146,40,40,'D1–D4',semi)+Cc('Lb',58,175,28,'Lboost',mag)+R('Q1',158,146,30,22,'Q1',semi)+R('Db',158,176,30,22,'Db',semi)+R('gd1',196,146,30,52,'GD',ic); }
+  else if(t==='inter'){ s+=R('br',108,146,36,36,'Pont',semi)+Cc('L1',44,160,20,'L1',mag)+Cc('L2',78,215,20,'L2',mag)+R('Q1',150,146,28,22,'Q1',semi)+R('D1',150,174,28,22,'D1',semi)+R('Q2',184,146,28,22,'Q2',semi)+R('D2',184,174,28,22,'D2',semi)+R('gd1',150,204,62,22,'GD ×2',ic); }
+  else { s+=Cc('L1',44,160,20,'L1',mag)+Cc('L2',78,215,20,'L2',mag)+R('Q1',116,146,30,22,'Qa',semi)+R('Da',116,176,30,22,'Da',semi)+R('Q2',156,146,30,22,'Qb',semi)+R('Db',156,176,30,22,'Db',semi)+R('gd1',196,146,30,52,'GD',ic); }
+  s+=R('cs1',24,222,50,22,'CS1',ic,'')+`<text x="49" y="258" text-anchor="middle" font-size="10">capteur iL</text>`;
+  // bus DC
+  s+=Cc('Cdc',48,300,18,'Cdc',capc)+`<g class="cmp" data-id="Cdc"><circle cx="92" cy="300" r="18" fill="${capc}"/><circle cx="136" cy="300" r="18" fill="${capc}"/></g>`+R('vs',160,286,50,26,'VS','#335a47','diviseur');
+  // pont primaire DC/DC
+  s+=`<rect x="22" y="336" width="142" height="40" rx="4" fill="none" stroke="#9aa" stroke-dasharray="3 3"/>`;
+  s+=R('Q5',28,344,28,24,'Q5',semi)+R('Q6',62,344,28,24,'Q6',semi)+R('Q7',96,344,28,24,'Q7',semi)+R('Q8',130,344,28,24,'Q8',semi);
+  if(Dt.kind==='fha'){ s+=R('Lr',172,340,40,30,'Lr',mag)+R('Cr',218,344,22,22,'Cr',capc); }
+  else s+=R('Lk',172,340,50,30,'Lk',mag);
+  s+=R('gd2',28,382,130,20,'Drivers isolés + alim. isolée',ic);
+  // transformateur à cheval sur la barrière
+  s+=`<g class="cmp" data-id="Tx" id="p_Tx"><rect x="160" y="386" width="80" height="72" rx="4" fill="${mag}"/><rect x="176" y="392" width="48" height="60" rx="3" fill="none" stroke="#e8d3a8" stroke-width="2"/><text x="200" y="426" text-anchor="middle">Tx</text></g>`;
+  // secondaire
+  const secLab = S.dcTop==='psfb'?['D5','D6','D7','D8']:(Dt.kind==='dab'||S.dcTop==='cllc'?['Q9','Q10','Q11','Q12']:['SR1','SR2','SR3','SR4']);
+  s+=`<rect x="22" y="470" width="150" height="40" rx="4" fill="none" stroke="#9aa" stroke-dasharray="3 3"/>`;
+  secLab.forEach((l,i)=>s+=R('rect',28+i*36,478,30,24,l,semi));
+  if(S.dcTop==='cllc') s+=R('Cr2',250,470,26,22,'Cr2',capc)+R('Lr2',282,468,40,26,'Lr2',mag);
+  if(S.dcTop==='psfb') s+=Cc('Lo',270,490,20,'Lo',mag);
+  s+=`<g class="cmp" data-id="Co" id="p_Co"><circle cx="40" cy="544" r="13" fill="${capc}"/><circle cx="72" cy="544" r="13" fill="${capc}"/><circle cx="104" cy="544" r="13" fill="${capc}"/><text x="72" y="573" text-anchor="middle">Co</text></g>`;
+  s+=R('cs2',180,530,50,24,'CS2',ic,'shunt')+R('j2',250,528,104,40,'J2 batterie HV','#c8c3b4').replace('<text','<text style="fill:#222"');
+  // contrôle BT
+  s+=R('mcu',256,40,98,50,'DSP / MCU',ic,'PLL, PI, MLI')+R('can',256,100,46,26,'CAN',con).replace('<text','<text style="fill:#222"')+R('aux',308,100,46,26,'Aux 12 V',semi)+R('adc',256,134,98,24,'Mesures isolées',ic);
+  $('#pcbSvg').innerHTML=s;
+  $$('#pcbSvg .cmp').forEach(g=>g.addEventListener('click',()=>{ $$('#pcbSvg .cmp').forEach(x=>x.classList.remove('sel')); g.classList.add('sel'); pcbInfo(g.dataset.id); }));
+  $('#pcbTitle').textContent='Implantation conceptuelle : '+PFC_T[t].short+' + '+Dt.short;
+}
+function pcbInfo(id){
+  const extra={j1:['Connecteur AC','Entrée réseau L, N et terre de protection.'],k1:['Relais K1 + Rpre','Pré-charge : Rpre limite l\u2019appel de courant, K1 la court-circuite ensuite. État : '+(S.relay?'fermé':'ouvert')+'.'],
+    mcu:['DSP / MCU','Exécute PLL, boucles PI, génération MLI et machine d\u2019états. En niveau 1 la commande est modélisée en temps continu.'],can:['Bus CAN','Échanges avec le BMS véhicule : consignes, statuts, défauts.'],
+    aux:['Alimentation auxiliaire','Alimente contrôle et drivers depuis le 12 V véhicule.'],adc:['Mesures isolées','Tensions réseau, bus et batterie, courants iL et Ibat.'],
+    gd1:['Drivers de grille PFC','Drivers isolés à temps mort programmable ('+fmt(P.tdead*1e9,0)+' ns).'],gd2:['Drivers pont primaire','Drivers isolés avec alimentation isolée.'],
+    cs1:['Capteur de courant iL','Mesure le courant réseau pour la boucle interne.'],cs2:['Shunt Ibat','Mesure le courant de charge : '+fmt(S.Ib,1)+' A.'],vs:['Mesure Vdc',`Pont diviseur : ${fmt(S.VdcMeas,1)} V mesurés pour ${fmt(S.Vdc,1)} V réels.`],j2:['Connecteur batterie HV','Sortie vers la batterie via contacteurs. Contacteur : '+(S.contactor?'fermé':'ouvert')+'.']};
+  const el=$('#pcbInfo');
+  if(extra[id]){ el.innerHTML=`<h4 style="margin:0 0 6px">${extra[id][0]}</h4><p class="note" style="margin:0">${extra[id][1]}</p>`; return; }
+  renderInfo(el,id);
+}
+function updatePcb(){
+  const on=(id,v)=>{ const g=$('#p_'+id); if(g) g.classList.toggle('glow',!!v); };
+  ['Q1','Q2','Q3','Q4','Lb','L1','L2','Db','Da','D1','D2','br'].forEach(id=>on(id,S.pfcOn));
+  ['Q5','Q6','Q7','Q8','Lr','Cr','Lk','Tx','rect','Lo','Cr2','Lr2'].forEach(id=>on(id,S.dcOn&&!S.burst));
+  on('k1',S.st==='PRECHARGE'); on('j2',S.contactor);
+  const pw=Math.min(1,S.PdcdcIn/7400);
+  ['trkA','trkB','trkC','trkD','trkE'].forEach((id,i)=>{ const e=$('#'+id); if(e) e.style.opacity=(i<2?(S.pfcOn||S.st==='PRECHARGE'?0.4+0.6*pw:0.25):(S.dcOn?0.4+0.6*pw:0.25)); });
+}
+
+/* ---------------- CANVAS ---------------- */
+function prep(cv){ const dpr=window.devicePixelRatio||1; if(!cv.dataset.h) cv.dataset.h=cv.getAttribute('height'); const w=Math.max(200,Math.min(cv.parentElement?cv.parentElement.clientWidth:600,2400)), h=+cv.dataset.h; if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){ cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); } cv.style.height=h+'px'; cv.style.width='100%'; const c=cv.getContext('2d'); if(!c)return null; c.setTransform(dpr,0,0,dpr,0,0); return {c,w,h}; }
+const NB=12000; const CH=[
+  ['vg','v réseau','V',()=>S.vg],['iL','i réseau (iL)','A',()=>S.iL],['iref','i réf. PFC','A',()=>S.iref],['Vdc','Vdc','V',()=>S.Vdc],
+  ['VdcF','Vdc filtré 10 ms','V',()=>S.VdcF],['Vb','Vbat','V',()=>S.Vterm],['Ib','Ibat','A',()=>S.Ib],['Iref','Ibat réf.','A',()=>S.Iref],
+  ['m','m (modulation)','',()=>S.m],['th','θ PLL','rad',()=>S.thP],['sin','sin θ PLL','',()=>Math.sin(S.thP)],['pg','p réseau inst.','kW',()=>S.vg*S.iL/1000],
+  ['fsw','fsw DC/DC','kHz',()=>S.fsw/1000],['ipri','I primaire rms','A',()=>S.Ipri],['perr','erreur PLL','',()=>S.pllErr],['rip','ΔiL c-c','A',()=>rippleIL()]];
+const BUF={}; CH.forEach(c=>BUF[c[0]]=new Float32Array(NB)); let bIdx=0, frozen=null, cursorX=null;
+function record(){ for(let k=0;k<CH.length;k++){ BUF[CH[k][0]][bIdx]=CH[k][3](); } bIdx=(bIdx+1)%NB; }
+const TR=[]; let trEvery=100, trCnt=0;
+function recordTrend(){ if(++trCnt<trEvery)return; trCnt=0; TR.push([S.t*P.Kacc/3600, S.soc, S.Vterm, S.Ib, S.st]); if(TR.length>3000){ for(let i=0;i<1500;i++)TR.splice(i,1); trEvery*=2; } }
+function niceRange(mn,mx){ if(mx-mn<1e-6){ const c=mn; const s=Math.max(Math.abs(c)*0.05,0.5); return [c-s,c+s]; } const pad=(mx-mn)*0.08; return [mn-pad,mx+pad]; }
+function drawScope(){
+  const g=prep($('#scope')); if(!g)return; const {c,w,h}=g;
+  c.fillStyle='#10202A'; c.fillRect(0,0,w,h);
+  c.strokeStyle='#27404F'; c.lineWidth=1; c.beginPath();
+  for(let i=1;i<10;i++){ c.moveTo(i*w/10,0); c.lineTo(i*w/10,h); } for(let j=1;j<8;j++){ c.moveTo(0,j*h/8); c.lineTo(w,j*h/8); } c.stroke();
+  c.font='12px "Barlow Semi Condensed", sans-serif';
+  if($('#oFFT').getAttribute('aria-pressed')==='true'){ drawFFT(c,w,h); return; }
+  const tdiv=+$('#tdiv').value, Wn=Math.min(NB-1,Math.round(tdiv*10/P.dt));
+  const src=frozen||{buf:BUF,idx:bIdx};
+  const sel=[['#ch1','#F29A55'],['#ch2','#6FD3E0'],['#ch3','#C7B3F5']];
+  const get=(key,i)=>src.buf[key][(src.idx-Wn+i+NB*2)%NB];
+  let ly=16;
+  sel.forEach(([sid,col],n)=>{
+    const key=$(sid).value; if(key==='none')return; const ch=CH.find(x=>x[0]===key);
+    let mn=1e9,mx=-1e9; for(let i=0;i<Wn;i++){ const v=get(key,i); if(v<mn)mn=v; if(v>mx)mx=v; }
+    let rp=0; if(key==='iL'&&$('#oRip').getAttribute('aria-pressed')==='true'){ for(let i=0;i<Wn;i+=7) rp=Math.max(rp,get('rip',i)); mn-=rp/2; mx+=rp/2; }
+    const [a,b]=niceRange(mn,mx); const Y=v=>h-8-(v-a)/(b-a)*(h-16);
+    if(key==='iL'&&rp>0){ c.fillStyle='rgba(242,154,85,0.22)'; c.beginPath(); for(let x=0;x<w;x++){ const i=Math.floor(x/w*Wn); const v=get('iL',i), r=get('rip',i)/2; x?c.lineTo(x,Y(v+r)):c.moveTo(x,Y(v+r)); } for(let x=w-1;x>=0;x--){ const i=Math.floor(x/w*Wn); c.lineTo(x,Y(get('iL',i)-get('rip',i)/2)); } c.fill(); }
+    c.strokeStyle=col; c.lineWidth=1.6; c.beginPath();
+    const per=Wn/w;
+    for(let x=0;x<w;x++){ const i0=Math.floor(x*per), i1=Math.max(i0+1,Math.floor((x+1)*per)); let lo=1e9,hi=-1e9; for(let i=i0;i<i1&&i<Wn;i++){ const v=get(key,i); if(v<lo)lo=v; if(v>hi)hi=v; }
+      if(x===0)c.moveTo(x,Y(lo)); c.lineTo(x,Y(lo)); if(hi!==lo)c.lineTo(x,Y(hi)); }
+    c.stroke();
+    if(a<0&&b>0){ c.strokeStyle=col; c.globalAlpha=0.35; c.setLineDash([3,4]); c.beginPath(); c.moveTo(0,Y(0)); c.lineTo(w,Y(0)); c.stroke(); c.setLineDash([]); c.globalAlpha=1; }
+    c.fillStyle=col; c.fillText(`CH${n+1} ${ch[1]} : ${fmt(mn,mn>100?0:2)} … ${fmt(mx,mx>100?0:2)} ${ch[2]}`,8,ly); ly+=15;
+    if(cursorX!==null){ const i=Math.floor(cursorX*Wn); c.fillText(`${fmt(get(key,i),2)} ${ch[2]}`, Math.min(w-90,cursorX*w+6), h-40+n*14); }
+  });
+  c.fillStyle='#A9C2CF'; c.fillText(`${fmt(tdiv*1e3,0)} ms/div${frozen?'  (figé)':''}${speed==='slow'?'  ralenti':''}`, w-120, h-8);
+  if(cursorX!==null){ c.strokeStyle='#fff'; c.globalAlpha=0.5; c.beginPath(); c.moveTo(cursorX*w,0); c.lineTo(cursorX*w,h); c.stroke(); c.globalAlpha=1; c.fillStyle='#fff'; c.fillText(`t = −${fmt((1-cursorX)*tdiv*10*1e3,2)} ms`, Math.min(w-90,cursorX*w+6), h-56); }
+}
+const IEC12={3:21.6,5:10.7,7:7.2,9:3.8,11:3.1,13:2.0};
+const IEC2A={3:2.30,5:1.14,7:0.77,9:0.40,11:0.33,13:0.21,15:0.15,17:0.132,19:0.118,21:0.107,23:0.098,25:0.09};
+function harmRef(){ const Iref=P.Pset/P.Vrms; return Iref>16?{std:'3-12',Iref}:{std:'3-2',Iref}; }
+function drawFFT(c,w,h){
+  const M=S.meas||{}; if(!M.H||!M.I1||M.I1<0.5){ c.fillStyle='#A9C2CF'; c.fillText('Pas de courant réseau : lancez la charge.',12,24); return; }
+  const ref=harmRef(); const bw=w/27; const top=12;
+  const lim=h=>ref.std==='3-12'?(IEC12[h]?IEC12[h]*ref.Iref/100:null):(IEC2A[h]||null);
+  const scaleMax=Math.max(0.3, ...[3,5,7,9,11,13].map(k=>Math.max(M.H[k].rms, (lim(k)||0))))*1.15;
+  const Y=v=>h-24-(Math.min(v,scaleMax)/scaleMax)*(h-24-top-18);
+  for(let k=1;k<=25;k++){ const x=(k+0.5)*bw; const v=M.H[k].rms; c.fillStyle=k===1?'#F29A55':'#6FD3E0'; const y=k===1?top+18:Y(v); c.fillRect(x-bw*0.3,y,bw*0.6,h-24-y);
+    const L=lim(k); if(L&&k>1){ c.strokeStyle='#FFB84D'; c.lineWidth=2; c.beginPath(); c.moveTo(x-bw*0.45,Y(L)); c.lineTo(x+bw*0.45,Y(L)); c.stroke(); }
+    if(k%2===1||k<3){ c.fillStyle='#A9C2CF'; c.fillText(String(k),x-4,h-8); } }
+  c.fillStyle='#A9C2CF'; c.fillText(`Harmoniques de i réseau (A rms). h1 = ${fmt(M.I1,1)} A hors échelle. Traits orange : limite ${ref.std==='3-12'?'IEC 61000-3-12 (Rsce 33, réf.)':'IEC 61000-3-2 classe A'}.`,8,top);
+}
+function drawTrend(){
+  const g=prep($('#trend')); if(!g)return; const {c,w,h}=g; c.clearRect(0,0,w,h);
+  c.strokeStyle=COL.grid; c.lineWidth=1; c.beginPath(); for(let j=0;j<=4;j++){ c.moveTo(0,8+j*(h-26)/4); c.lineTo(w,8+j*(h-26)/4); } c.stroke();
+  c.font='11px "Barlow Semi Condensed", sans-serif'; c.fillStyle=COL.muted;
+  if(TR.length<2){ c.fillText('La courbe apparaît pendant la charge.',8,20); return; }
+  const t0=TR[0][0], t1=Math.max(TR[TR.length-1][0],t0+1e-6);
+  const X=t=>(t-t0)/(t1-t0)*(w-4)+2;
+  const line=(idx,a,b,col)=>{ c.strokeStyle=col; c.lineWidth=2; c.beginPath(); TR.forEach((p,i)=>{ const y=8+(1-(p[idx]-a)/(b-a))*(h-26); i?c.lineTo(X(p[0]),y):c.moveTo(X(p[0]),y); }); c.stroke(); };
+  line(1,0,1,COL.bat); line(2,250,430,COL.dc); line(3,0,35,COL.ac);
+  c.fillStyle=COL.muted; c.fillText(`${fmt(t0*60,0)} min`,2,h-4); c.fillText(`${fmt(t1*60,0)} min (temps batterie ×${P.Kacc})`,w-150,h-4);
+  c.fillText('SOC 0–100 %, Vbat 250–430 V, Ibat 0–35 A',4,20);
+  let cvx=null; for(const p of TR){ if(p[4]==='CV'){ cvx=X(p[0]); break; } }
+  if(cvx){ c.strokeStyle=COL.muted; c.setLineDash([4,4]); c.beginPath(); c.moveTo(cvx,8); c.lineTo(cvx,h-18); c.stroke(); c.setLineDash([]); c.fillText('CC → CV',cvx+4,32); }
+}
+function drawPWM(){
+  const g=prep($('#pwm')); if(!g)return; const {c,w,h}=g; c.clearRect(0,0,w,h);
+  c.font='12px "Barlow Semi Condensed", sans-serif';
+  const T=S.pfcTop, d=S.pfcOn?1-Math.abs(S.m):0, pol=S.vg>=0?1:-1, dt=0.03;
+  const lx=96, pw=w-lx-6; let y=6; const rowH=22;
+  const sig=(label,fn,col)=>{ c.fillStyle=COL.muted; c.fillText(label,4,y+14); c.strokeStyle=col; c.lineWidth=1.8; c.beginPath(); for(let x=0;x<=pw;x++){ const ph=(x/pw*2)%1; const v=fn(ph)?1:0; const yy=y+rowH-4-v*(rowH-8); x?c.lineTo(lx+x,yy):c.moveTo(lx+x,yy); } c.stroke(); y+=rowH; };
+  c.fillStyle=COL.ink; c.fillText(`PFC, 2 périodes à ${fmt(P.fswPFC/1e3,0)} kHz, d = ${fmt(d*100,1)} %, alternance ${pol>0?'+':'−'}`,4,y+10); y+=16;
+  if(!S.pfcOn){ c.fillStyle=COL.muted; c.fillText('MLI inhibée',lx,y+14); y+=rowH*2; }
+  else if(T==='totem'){
+    const act=ph=>ph<d, sr=ph=>ph>d+dt&&ph<1-dt;
+    sig('Q1 rapide haut',pol>0?sr:act,COL.ctl); sig('Q2 rapide bas',pol>0?act:sr,COL.ctl); sig('Q3 lente',()=>pol<0,COL.dc); sig('Q4 lente',()=>pol>0,COL.dc);
+  } else if(T==='inter'){ sig('Q1 phase 1',ph=>ph<d,COL.ctl); sig('Q2 phase 2',ph=>((ph+0.5)%1)<d,COL.ctl); }
+  else if(T==='bridgeless'){ sig(pol>0?'Qa (actif)':'Qb (actif)',ph=>ph<d,COL.ctl); }
+  else sig('Q1',ph=>ph<d,COL.ctl);
+  if(S.pfcOn){ // ondulation iL reconstruite
+    const r=rippleIL(); c.fillStyle=COL.muted; c.fillText(`iL ±${fmt(r/2,2)} A`,4,y+16); c.strokeStyle=COL.ac; c.lineWidth=1.8; c.beginPath();
+    for(let x=0;x<=pw;x++){ const ph=(x/pw*2)%1; const v= ph<d? -1+2*ph/Math.max(d,1e-3) : 1-2*(ph-d)/Math.max(1-d,1e-3); const yy=y+rowH/2+2-v*(rowH/2-3); x?c.lineTo(lx+x,yy):c.moveTo(lx+x,yy); } c.stroke(); y+=rowH+4;
+  }
+  const Dt=DC_T[S.dcTop];
+  c.fillStyle=COL.ink; c.fillText(`DC/DC ${Dt.short}, ${fmt(S.fsw/1e3,1)} kHz${Dt.kind!=='fha'?', φ = '+fmt(S.phi,1)+'°':''}${S.burst?', burst':''}`,4,y+10); y+=16;
+  if(!S.dcOn){ c.fillStyle=COL.muted; c.fillText('MLI inhibée',lx,y+14); return; }
+  if(Dt.kind==='fha'){ sig('Q5/Q8',ph=>ph<0.5-dt,COL.res); sig('Q6/Q7',ph=>ph>0.5&&ph<1-dt,COL.res); }
+  else if(Dt.kind==='psfb'){ const sh=S.Deff/2; sig('Q5 (avance)',ph=>ph<0.5-dt,COL.res); sig('Q8 (retard)',ph=>((ph+1-sh)%1)<0.5-dt,COL.res); }
+  else { const sh=S.phi/360; sig('Primaire Q5/Q8',ph=>ph<0.5-dt,COL.res); sig('Second. Q9/Q12',ph=>((ph+1-sh)%1)<0.5-dt,COL.bat); }
+  if(Dt.kind==='fha'&&S.Ipri>0){ const A=Math.SQRT2*S.Ipri; c.fillStyle=COL.muted; c.fillText(`i_r ≈ ${fmt(A,0)} A crête`,4,y+16); c.strokeStyle=COL.res; c.beginPath(); for(let x=0;x<=pw;x++){ const ph=x/pw*2; const v=Math.sin(2*Math.PI*ph-0.35); const yy=y+rowH/2+2-v*(rowH/2-3); x?c.lineTo(lx+x,yy):c.moveTo(lx+x,yy);} c.stroke(); }
+}
+
+/* ---------------- TABLEAU DE BORD ---------------- */
+function setT(id,v){ const e=$(id); if(e&&e.textContent!==v)e.textContent=v; }
+function setH(id,v){ const e=$(id); if(e&&e.innerHTML!==v)e.innerHTML=v; }
+function updateDash(){
+  const M=S.meas||{}, live=RUNNING.includes(S.st), Dt=DC_T[S.dcTop];
+  setH('#dVg',`${fmt(live?M.Vrms:(S.inj.grid_loss?0:P.Vrms),0)}<small>V</small>`); setT('#dFreq',fmt(S.fP,2)+' Hz');
+  setT('#dIg',live?fmt(M.Irms,1)+' A':'0,0 A'); setT('#dPin',live?fmt((M.P||0)/1000,2)+' kW':'0,00 kW');
+  setH('#dPF',live&&M.P>200?`${fmt(M.PF,3)}<small>PF</small>`:'—<small>PF</small>'); setT('#dTHD',live&&M.P>200?pct(M.THD,2):'—'); setT('#dEtaPfc',live?pct(M.etaPFC):'—');
+  setT('#dPfcTop',PFC_T[S.pfcTop].short); setT('#dDcTop',Dt.short);
+  setH('#dVdc',`${fmt(S.Vdc,0)}<small>V</small>`); setT('#dVdcRef','réf. '+fmt(S.VdcRefAct,0)+' V'); setT('#dRip',live?fmt(M.dVdc,1)+' V c-c':'—'); setT('#dTemp',fmt(S.Ths,0)+' °C');
+  if(Dt.kind==='fha'){ setH('#dFsw',S.dcOn?`${fmt(S.fsw/1e3,1)}<small>kHz</small>`:'—<small>kHz</small>'); setT('#dGainL','Gain M'); setT('#dGain',S.dcOn?fmt(S.gain,3):'—'); }
+  else { setH('#dFsw',`${fmt(S.fsw/1e3,0)}<small>kHz</small>`); setT('#dGainL','Déphasage'); setT('#dGain',S.dcOn?fmt(S.phi,1)+'°':'—'); }
+  setT('#dEtaDc',live&&S.dcOn?pct(M.etaDC):'—');
+  setH('#dVb',`${fmt(S.Vterm,1)}<small>V</small>`); setT('#dIb',fmt(S.Ib,1)+' A'); setT('#dPb',fmt(S.Vterm*S.Ib/1000,2)+' kW');
+  setT('#dSocT','SOC '+fmt(S.soc*100,1)+' %'); $('#dSoc').style.width=(S.soc*100).toFixed(1)+'%';
+  setT('#dEta','η OBC '+(live&&S.dcOn?pct(M.eta):'—')); setT('#dE',fmt(S.E/1000,2)+' kWh'); setT('#dTc',fmt(S.tCharge/60,0)+' min');
+  $$('#dModes span').forEach(sp=>{ const m=sp.dataset.m; sp.className=(S.st===m?'on':'')+(m==='FAULT'?' f':''); });
+  const pill=$('#statePill'); setT('#stateTxt',STATES[S.st]+(paused?' (pause)':''));
+  pill.className='state-pill '+(S.st==='FAULT'?'fault':(RUNNING.includes(S.st)?'run':(S.st==='PRECHARGE'?'stby':'')));
+  // voyants
+  const L=[['GRID','Réseau',S.pllAmp>0.8*DV.Vpk?(S.pllLocked?'READY':'WARNING'):(S.st==='FAULT'&&['AC_UV','GRID_F'].includes(S.fault&&S.fault.code)?'FAULT':'OFF'), S.pllLocked?'verrouillé':'non verrouillé'],
+    ['PFC','PFC',blockState('pfc'), S.pfcOn?'MLI active':'MLI off'],['DCL','Bus DC',blockState('bus'),fmt(S.Vdc,0)+' V'],
+    ['DCDC','DC/DC',blockState('dcdc'),S.dcOn?(S.burst?'burst':'actif'):'off'],['BAT','Batterie',blockState('bat'),S.Ib>0.1?'en charge':(S.contactor?'contacteur fermé':'contacteur ouvert')],
+    ['BMS','BMS',S.st==='FAULT'&&S.fault&&S.fault.code.startsWith('BAT')?'FAULT':(S.st==='DONE'?'READY':(S.contactor?'ACTIVE':'READY')), S.st==='CV'?'CV':(S.st==='CC'?'CHARGING':(S.st==='DONE'?'DONE':(S.st==='FAULT'?'FAULT':'READY')))],
+    ['FLT','Défaut',S.st==='FAULT'?'FAULT':(Object.keys(S.inj).length?'WARNING':'OFF'),S.st==='FAULT'?S.fault.code:(Object.keys(S.inj).length?'injection active':'aucun')]];
+  if(S.pllLocked&&Math.abs(S.iL)>0.3) L[0][2]='ACTIVE';
+  const html=L.map(l=>`<span class="led" data-s="${l[2]}"><i></i>${l[1]} <b>${l[3]}</b></span>`).join('');
+  setH('#leds',html);
+  const fb=$('#faultBar');
+  if(S.st==='FAULT'){ fb.classList.add('show'); setH('#faultBar',`<b>Défaut ${S.fault.code} : ${S.fault.msg}</b>. ${S.fault.detail}. Horodatage t = ${fmt(S.fault.t,4)} s (état ${STATES[S.fault.st]}). MLI inhibée, contacteur et relais ouverts, décharge active du bus. Appuyez sur Réinitialiser pour acquitter.`); }
+  else fb.classList.remove('show');
+  $('#bStart').disabled=RUNNING.includes(S.st)||S.st==='PRECHARGE'||S.st==='FAULT';
+  $('#bStop').disabled=!(RUNNING.includes(S.st)||S.st==='PRECHARGE');
+  setT('#bPause',paused?'Reprendre':'Pause');
+}
+
+/* ---------------- MODE EXPLICATION ---------------- */
+function explain(){
+  const T=PFC_T[S.pfcTop], Dt=DC_T[S.dcTop], M=S.meas||{}, p=[]; const pol=S.vg>=0;
+  const d=S.pfcOn?1-Math.abs(S.m):0;
+  switch(S.st){
+    case 'OFF': p.push(`Système à l\u2019arrêt. Le réseau est présent et la PLL suit sa phase (f = ${fmt(S.fP,2)} Hz). Toutes les MLI sont inhibées, le relais d\u2019entrée et le contacteur batterie sont ouverts.`); p.push('Appuyez sur Démarrer ou lancez la démo.'); break;
+    case 'PRECHARGE': p.push(`Pré-charge : le relais K1 est ouvert, le bus se charge à travers Rpre = ${P.Rpre} Ω et les diodes de corps. Vdc = ${fmt(S.Vdc,0)} V pour un seuil de ${fmt(0.95*DV.Vpk,0)} V.`); p.push('K1 se fermera au passage par zéro suivant, pour limiter l\u2019appel de courant dans Lboost.'); break;
+    case 'FAULT': p.push(`Défaut ${S.fault.code} : ${S.fault.msg}. ${S.fault.detail}.`); p.push(`Réaction : MLI coupées, relais et contacteur ouverts, décharge active par ${P.Rdis} Ω. Bus à ${fmt(S.Vdc,0)} V.`); break;
+    case 'DONE': p.push(`Charge terminée : le courant est passé sous I_fin = ${fmt(P.Iend,1)} A en phase CV. SOC = ${fmt(S.soc*100,1)} %, énergie transférée ${fmt(S.E/1000,2)} kWh.`); break;
+    case 'STOPPED': p.push(`Charge arrêtée : MLI coupées, relais K1 et contacteurs K+ K− ouverts. Décharge active du bus par Rdis = ${P.Rdis} Ω : Vdc = ${fmt(S.Vdc,0)} V${S.dis60!==null?', passé sous 60 V en '+fmt(S.dis60,2)+' s':''}. Démarrer relance une pré-charge.`); break;
+  }
+  if(S.pfcOn){
+    if(S.pfcTop==='totem') p.push(pol? `Alternance positive : Q4 (jambe lente) conduit en permanence et relie le neutre au rail DC−. Q2 commute à ${fmt(P.fswPFC/1e3,0)} kHz avec d = ${fmt(d*100,0)} % : fermé, il court-circuite l\u2019entrée à travers Lboost qui stocke de l\u2019énergie ; ouvert, Q1 (redressement synchrone) envoie ce courant vers Cdc.`
+      : `Alternance négative : Q3 conduit et relie le neutre au rail DC+. Les rôles s\u2019inversent : Q1 est l\u2019interrupteur actif (d = ${fmt(d*100,0)} %), Q2 fait le redressement synchrone.`);
+    else if(S.pfcTop==='bridgeless') p.push(`Alternance ${pol?'positive : Qa commute, Qb conduit par sa diode de corps':'négative : Qb commute, Qa conduit par sa diode de corps'}. Rapport cyclique ${fmt(d*100,0)} %.`);
+    else p.push(`Le pont de diodes redresse le réseau (alternance ${pol?'+':'−'}). ${S.pfcTop==='inter'?'Les deux phases commutent décalées de 180° : leurs ondulations se compensent partiellement.':'Le MOSFET boost commute'} avec d = ${fmt(d*100,0)} %.`);
+    p.push(`Boucle de tension (10 Hz, Vdc filtré sur 10 ms) : Î = ${fmt(S.Ipk,1)} A. La PLL fournit sin θ pour que i_réf = Î·sin θ soit en phase avec v réseau. Boucle de courant (5 kHz) : iL = ${fmt(S.iL,1)} A pour i_réf = ${fmt(S.iref,1)} A.${M.P>200?` Résultat : PF = ${fmt(M.PF,4)}, THD = ${pct(M.THD,2)}.`:''}`);
+  }
+  if(S.st==='PFC_START') p.push(`Soft-start : la consigne monte de 400 V/s vers ${fmt(S.VdcRefAct,0)} V (actuellement ${fmt(S.VrefRamp,0)} V).`);
+  if(S.dcOn){
+    if(Dt.kind==='fha') p.push(`${Dt.short} à fs = ${fmt(S.fsw/1e3,1)} kHz (fr = ${fmt(P.fr/1e3,0)} kHz, fn = ${fmt(S.fn,3)}), Q = ${fmt(S.Q,2)}, gain M = ${fmt(S.gain,3)}. ${S.fn<1?'Sous la résonance : gain > 1, ZVS maintenu tant que fs reste au-dessus du pic de gain.':'Au-dessus de la résonance : gain < 1, ZVS naturel.'}${S.burst?' Gain minimal atteint à fmax : fonctionnement en burst.':''}${P.adaptiveVdc?` Le bus suit n·Vbat = ${fmt(S.VdcRefAct,0)} V pour garder le LLC près de fr.`:''}`);
+    else if(Dt.kind==='psfb') p.push(`PSFB à ${fmt(S.fsw/1e3,0)} kHz, rapport cyclique effectif ${fmt(S.Deff*100,0)} % (déphasage ${fmt(S.phi,0)}°). Tension de sortie ≈ Deff·Vdc/n.`);
+    else p.push(`DAB : déphasage φ = ${fmt(S.phi,1)}° entre ponts primaire et secondaire. φ > 0 : transfert réseau → batterie. Rapport de tension n·Vbat/Vdc = ${fmt(S.gain,3)}${Math.abs(1-S.gain)>0.15?' : écart à 1, courant de circulation accru':''}.`);
+  }
+  if(S.st==='DCDC_START') p.push(`Soft-start DC/DC : la consigne de courant monte en 0,2 s jusqu\u2019à ${fmt(IccLimit(),1)} A.`);
+  if(S.st==='CC') p.push(`Charge à courant constant : Iréf = ${fmt(S.Iref,1)} A (limite ${fmt(P.IccSet,0)} A ou P = ${fmt(P.Pset/1000,1)} kW). SOC ${fmt(S.soc*100,1)} % en hausse, Vbat ${fmt(S.Vterm,1)} V. Passage en CV à ${P.Vcv} V.`);
+  if(S.st==='CV') p.push(`Charge à tension constante : Vbat régulée à ${P.Vcv} V, le courant décroît (${fmt(S.Ib,1)} A) à mesure que l\u2019OCV monte. Fin de charge sous ${fmt(P.Iend,1)} A.`);
+  return p.map(x=>`<p>${x}</p>`).join('');
+}
+function updateTrace(){
+  const box=(k,v)=>`<span>${k} <b>${v}</b></span>`, ar='<em>→</em>';
+  setH('#tracePfc',[box('Vdc réf. (rampe)',fmt(S.VrefRamp,1)+' V'),box('Vdc filtré',fmt(S.VdcF,1)+' V'),box('erreur',fmt(S.VrefRamp-S.VdcF,2)+' V'),box('PI tension + anticipation',''),box('Î',fmt(S.Ipk,2)+' A'),box('× sin θ PLL',fmt(Math.sin(S.thP),3)),box('i réf.',fmt(S.iref,2)+' A'),box('erreur i',fmt(S.iref-S.iL,3)+' A'),box('PI courant',''),box('m',fmt(S.m,3)),box('v pont = m·Vdc',fmt(S.m*S.Vdc,0)+' V'),box('iL',fmt(S.iL,2)+' A')].join(ar));
+  const Dt=DC_T[S.dcTop];
+  setH('#traceDc',[box('mode',S.st==='CV'?'CV':(S.st==='CC'?'CC':STATES[S.st])),box(S.st==='CV'?'Vbat réf.':'Iréf. CC',S.st==='CV'?P.Vcv+' V':fmt(IccLimit(),1)+' A'),box('Ibat réf.',fmt(S.Iref,2)+' A'),box('erreur',fmt(S.Iref-S.Ib,3)+' A'),box('PI + anticipation',''),
+    Dt.kind==='fha'?box('M* → inversion FHA',fmt(S.gain,3)):box(Dt.kind==='dab'?'io* → φ':'Deff',Dt.kind==='dab'?fmt(S.phi,1)+'°':fmt(S.Deff,3)),box(Dt.kind==='fha'?'fs':'fs fixe',fmt(S.fsw/1e3,1)+' kHz'),box('Ibat',fmt(S.Ib,2)+' A'),box('Vbat',fmt(S.Vterm,1)+' V')].join(ar));
+}
+
+/* ---------------- ANALYSE ---------------- */
+function updateAna(){
+  const M=S.meas||{}, T=PFC_T[S.pfcTop], live=RUNNING.includes(S.st)&&M.P>200;
+  const sim='<span class="tag sim">SIMULÉ</span>', th='<span class="tag th">THÉORIQUE</span>';
+  const rows=[['Tension réseau Vrms',fmt(M.Vrms,1)+' V',sim],['Courant Irms',fmt(M.Irms,2)+' A',sim],['Fondamental I1',fmt(M.I1,2)+' A',sim],['Courant crête',fmt(M.Ipk,1)+' A',sim],
+    ['Puissance active P',fmt((M.P||0)/1000,3)+' kW',sim],['Puissance apparente S',fmt((M.S||0)/1000,3)+' kVA',sim],['Réactif fondamental Q1',fmt(M.Q1,0)+' var',sim],
+    ['Facteur de puissance',fmt(M.PF,4),sim],['Facteur de déplacement cos φ1',fmt(M.DPF,4),sim],['THD courant (h ≤ 25)',pct(M.THD,2),sim],['Fréquence PLL',fmt(M.f,3)+' Hz',sim],
+    ['Ondulation Vdc c-c',fmt(M.dVdc,1)+' V',sim],['Ondulation Vdc attendue P/(ωCVdc)',fmt((M.Ppfc||0)/(2*Math.PI*50*P.C*Math.max(S.Vdc,1)),1)+' V',th],
+    ['Ondulation iL c-c (crête secteur)',fmt(DV.Vpk*Math.max(0,1-DV.Vpk/Math.max(S.Vdc,DV.Vpk+1))/(P.L*P.fswPFC),2)+' A',th],
+    ['Puissance batterie',fmt((M.Pbat||0)/1000,3)+' kW',sim],['Ondulation Ibat c-c',fmt(M.dIb,2)+' A',sim],['Fréquence DC/DC',fmt(S.fsw/1e3,1)+' kHz',sim],
+    ['Énergie transférée',fmt(S.E/1000,3)+' kWh',sim],['Durée de charge (temps batterie)',fmt(S.tCharge/60,1)+' min',sim]];
+  setH('#measT',`<tr><th>Grandeur</th><th>Valeur</th><th>Nature</th></tr>`+(live?rows.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td>${r[2]}</td></tr>`).join(''):'<tr><td colspan="3" class="note">Les mesures apparaissent quand le PFC délivre de la puissance.</td></tr>'));
+  // pertes
+  if(live){
+    const cond=T.R*M.Irms*M.Irms, aux=25, semi=Math.max(0,(M.Lpfc||0)-cond-aux), L=S.lossDC;
+    const parts=[['PFC conduction (R·I²)',cond,COL.ac],['PFC semi-conducteurs et commutation',semi,'#d38a4f'],['Auxiliaires et contrôle',aux,COL.muted],['DC/DC conduction primaire',L.cond,COL.res],['DC/DC redressement',L.rect,'#58a9b3'],['Transformateur (noyau)',L.core,COL.dc],['DC/DC commutation',L.sw,'#8f7bbf'],['Cuivre secondaire',L.cu,'#6a8a9a']];
+    const tot=parts.reduce((a,p)=>a+p[1],0), pb=M.Pbat||0;
+    let bar=`<div class="lossbar" title="Puissance batterie et pertes"><div style="width:${pb/(pb+tot)*100}%;background:${COL.bat}"></div>${parts.map(p=>`<div style="width:${p[1]/(pb+tot)*100}%;background:${p[2]}"></div>`).join('')}</div>`;
+    const mx=Math.max(...parts.map(p=>p[1]),1);
+    setH('#lossBox',`<div class="bars"><span>η PFC</span><div class="b"><div style="width:${(M.etaPFC||0)*100}%;background:${COL.ac}"></div></div><b class="num">${pct(M.etaPFC,2)}</b><span>η DC/DC</span><div class="b"><div style="width:${(M.etaDC||0)*100}%;background:${COL.res}"></div></div><b class="num">${pct(M.etaDC,2)}</b><span>η OBC</span><div class="b"><div style="width:${(M.eta||0)*100}%;background:${COL.bat}"></div></div><b class="num">${pct(M.eta,2)}</b></div>`+
+      `<p class="note" style="margin:10px 0 2px">Bilan : ${fmt((M.P||0)/1000,2)} kW réseau = ${fmt(pb/1000,2)} kW batterie + ${fmt(tot,0)} W de pertes</p>${bar}<div class="bars">${parts.map(p=>`<span>${p[0]}</span><div class="b"><div style="width:${p[1]/mx*100}%;background:${p[2]}"></div></div><b class="num">${fmt(p[1],0)} W</b>`).join('')}</div><p class="note">Modèle de pertes simplifié, paramètres INITIAL ESTIMATE. η = Pbat/Pin, calculé sur une période réseau.</p>`);
+  } else setH('#lossBox','<p class="note">Disponible pendant la charge.</p>');
+  // harmoniques
+  const ref=harmRef();
+  setH('#harmSub', ref.std==='3-12'?`Courant assigné ${fmt(ref.Iref,1)} A > 16 A : référence IEC 61000-3-12 (appareils monophasés, Rsce min = 33, limites en % de Iref, valeurs de référence à confirmer dans l\u2019édition en vigueur). Mesure simulée, pas une conformité normative.`
+    :`Courant assigné ${fmt(ref.Iref,1)} A ≤ 16 A : référence IEC 61000-3-2 classe A (limites en ampères). Mesure simulée, pas une conformité normative.`);
+  if(live&&M.H){
+    const hs=[1,2,3,5,7,9,11,13];
+    setH('#harmT',`<tr><th>Rang</th><th>I<sub>h</sub> simulé</th><th>% de I1</th>${ref.std==='3-12'?'<th>% de Iref</th>':''}<th>Limite <span class="tag nor">NORMATIVE</span></th><th>Écart indicatif</th></tr>`+hs.map(h=>{
+      const I=M.H[h].rms; let lim='—', ok='';
+      if(ref.std==='3-12'){ const L=IEC12[h]; const pr=I/ref.Iref*100; if(L){ lim=fmt(L,1)+' %'; ok= pr<=L?'<span class="pass">sous la limite</span>':'<span class="fail">au-dessus</span>'; } if(h===2){ lim=fmt(16/h,1)+' %'; ok=pr<=16/h?'<span class="pass">sous la limite</span>':'<span class="fail">au-dessus</span>'; }
+        return `<tr><td class="n">${h}</td><td class="n">${fmt(I,3)} A</td><td class="n">${fmt(I/M.I1*100,2)} %</td><td class="n">${fmt(pr,2)} %</td><td>${h===1?'—':lim}</td><td>${h===1?'':ok}</td></tr>`; }
+      const L=IEC2A[h]||(h===2?1.08:null); if(L&&h>1){ lim=fmt(L,2)+' A'; ok=I<=L?'<span class="pass">sous la limite</span>':'<span class="fail">au-dessus</span>'; }
+      return `<tr><td class="n">${h}</td><td class="n">${fmt(I,3)} A</td><td class="n">${fmt(I/M.I1*100,2)} %</td><td>${h===1?'—':lim}</td><td>${h===1?'':ok}</td></tr>`; }).join('')+
+      `<tr><td>THD</td><td class="n" colspan="2">${pct(M.THD,2)}</td><td colspan="3" class="note">Le modèle moyen ne contient ni ondulation HF, ni défauts de passage par zéro réels : THD sous-estimé par rapport à un banc (typ. 2–5 %).</td></tr>`);
+  } else setH('#harmT','<tr><td class="note">Disponible pendant la charge.</td></tr>');
+}
+
+/* ---------------- COMPARAISON ---------------- */
+const CMPX={totem:'Élevée : jambe lente synchronisée, passage par zéro',diode:'Faible',inter:'Moyenne : 2 phases, équilibrage',bridgeless:'Moyenne : détection de polarité',
+  llc:'Moyenne : fréquence, gain non linéaire',cllc:'Élevée : 2 réservoirs, SR actif',dab:'Moyenne : déphasage',psfb:'Moyenne : déphasage, ZVS partiel'};
+const cmpRows=[];
+function cmpRow(S_,tag){ const M=S_.meas, Tp=PFC_T[S_.pfcTop], Dt=DC_T[S_.dcTop];
+  const rip=DV.Vpk*Math.max(0,1-DV.Vpk/Math.max(S_.VdcRefAct,DV.Vpk+1))/(P.L*P.fswPFC);
+  return {tag, pfc:Tp.short, dc:Dt.short, P:M.P, PF:M.PF, THD:M.THD, ePFC:M.etaPFC, eDC:M.etaDC, eta:M.eta, dV:M.dVdc, Ipk:M.Ipk, Irms:M.Irms, rip:Tp.il>1?rip*0.4:rip, fsw:S_.fsw, bid:Tp.bidir&&Dt.bidir, semis:Tp.semis, cx:CMPX[S_.pfcTop]+' / '+CMPX[S_.dcTop], st:S_.st}; }
+function renderCmp(){
+  if(!cmpRows.length){ setH('#cmpT','<tr><td class="note">Aucun point enregistré.</td></tr>'); return; }
+  setH('#cmpT',`<tr><th>PFC</th><th>DC/DC</th><th>P réseau</th><th>PF</th><th>THD</th><th>η PFC</th><th>η DC/DC</th><th>η OBC</th><th>ΔVdc c-c</th><th>I crête</th><th>I rms</th><th>ΔiL c-c <span class="tag th">TH.</span></th><th>f DC/DC</th><th>Bidirectionnel</th><th>Isolation</th><th>Semi-conducteurs PFC</th><th>Complexité de commande</th><th>Source</th></tr>`+
+    cmpRows.map(r=>`<tr><td>${r.pfc}</td><td>${r.dc}</td><td class="n">${fmt(r.P/1000,2)} kW</td><td class="n">${fmt(r.PF,4)}</td><td class="n">${pct(r.THD,2)}</td><td class="n">${pct(r.ePFC,2)}</td><td class="n">${pct(r.eDC,2)}</td><td class="n">${pct(r.eta,2)}</td><td class="n">${fmt(r.dV,1)} V</td><td class="n">${fmt(r.Ipk,1)} A</td><td class="n">${fmt(r.Irms,1)} A</td><td class="n">${fmt(r.rip,2)} A</td><td class="n">${fmt(r.fsw/1e3,1)} kHz</td><td>${r.bid?'oui (PFC + DC/DC)':'non'}</td><td>oui (Tx HF)</td><td>${r.semis}</td><td>${r.cx}</td><td>${r.tag}</td></tr>`).join(''));
+}
+function headless(pfc,dc,dur,cfgP,each){
+  const sS=S, sP=Object.assign({},P); Object.assign(P,cfgP||{}); derive();
+  S=makeState(); S.pfcTop=pfc; S.dcTop=dc; cmdStart();
+  const n=Math.round(dur/P.dt), ctx={};
+  for(let i=0;i<n;i++){ step(); if(each)each(S,ctx); }
+  const out=S; out._ctx=ctx; S=sS; P=sP; derive(); return out;
+}
+
+/* ---------------- TESTS AUTOMATIQUES ---------------- */
+function TESTS(){ const pf=S.pfcTop, dc=S.dcTop; const Q=(id,name,crit,fn)=>({id,name,crit,fn});
+  const base=(dur,cfg,each)=>headless(pf,dc,dur,Object.assign({Kacc:2000,soc0:0.3},cfg||{}),each);
+  return [
+  Q('T01','STARTUP','Régulation du bus atteinte ≤ 1,2 s, sans défaut',()=>{ const r=base(1.3,{}, (s,c)=>{ if(s.st==='DC_REG'&&!c.t)c.t=s.t; }); const t=r._ctx.t; return [!!t&&t<=1.2&&!r.fault, t?`DC_REG atteint à ${fmt(t,3)} s, Vdc = ${fmt(r.VdcF,1)} V`:`état final ${r.st}${r.fault?' ('+r.fault.code+')':''}`]; }),
+  Q('T02','PFC','PF ≥ 0,99 et THD ≤ 5 % en charge CC',()=>{ const r=base(1.8); const M=r.meas; return [M.PF>=0.99&&M.THD<=0.05&&r.st==='CC', `PF = ${fmt(M.PF,4)}, THD = ${pct(M.THD,2)}, état ${r.st}`]; }),
+  Q('T03','DC_LINK','Ondulation Vdc c-c ≤ 40 V (±5 % de 400 V) et Vdc moyen à ±2 % de la consigne',()=>{ const r=base(1.8); const M=r.meas; const ok=M.dVdc<=40&&Math.abs(r.VdcF-r.VdcRefAct)<=0.02*r.VdcRefAct; return [ok, `ΔVdc = ${fmt(M.dVdc,1)} V, Vdc = ${fmt(r.VdcF,1)} V pour ${fmt(r.VdcRefAct,0)} V`]; }),
+  Q('T04','DC/DC','Suivi de Iréf à ±3 %, commande non saturée',()=>{ const r=base(1.8); const e=Math.abs(r.Ib-r.Iref)/Math.max(r.Iref,1); return [e<=0.03&&!r.sat, `Ibat = ${fmt(r.Ib,2)} A, Iréf = ${fmt(r.Iref,2)} A, écart ${fmt(e*100,2)} %${r.sat?', saturation '+r.sat:''}`]; }),
+  Q('T05','CC_CHARGE','Mode CC, Ibat = min(Icc, Pset·0,955/Vbat) à ±3 %',()=>{ const r=base(1.8); const sP=S; S=r; const I=IccLimit(); S=sP; return [r.st==='CC'&&Math.abs(r.Ib-I)/I<0.03, `état ${r.st}, Ibat = ${fmt(r.Ib,2)} A, attendu ${fmt(I,2)} A`]; }),
+  Q('T06','CV_CHARGE','Passage CC → CV, Vbat à ±2 V de Vcv, courant décroissant',()=>{ const r=base(3.0,{soc0:0.93}, (s,c)=>{ if(s.st==='CV'){ if(!c.t)c.t=s.t; c.err=Math.max(c.err||0, s.t-c.t>0.05?Math.abs(s.Vterm-P.Vcv):0); if(c.i0===undefined&&s.t-c.t>0.05)c.i0=s.Ib; c.i1=s.Ib; } });
+    const c=r._ctx; return [!!c.t&&c.err<=2&&c.i1<c.i0, c.t?`CV à ${fmt(c.t,2)} s, erreur max ${fmt(c.err,2)} V, I ${fmt(c.i0,1)} → ${fmt(c.i1,1)} A`:'CV non atteint']; }),
+  Q('T07','FULL_LOAD','P réseau à ±5 % de Pset et η OBC ≥ 93 %',()=>{ const r=base(1.8,{soc0:0.4}); const M=r.meas; const ps=P.Pset; return [Math.abs(M.P-ps)/ps<=0.05&&M.eta>=0.93, `P = ${fmt(M.P/1000,2)} kW pour ${fmt(ps/1000,2)} kW, η = ${pct(M.eta,2)}`]; }),
+  Q('T08','LOW_SOC','SOC 3 % : démarrage et CC sans défaut',()=>{ const r=base(1.8,{soc0:0.03,Kacc:50}); return [r.st==='CC'&&!r.fault, `état ${r.st}, Vbat = ${fmt(r.Vterm,1)} V, Ibat = ${fmt(r.Ib,1)} A${r.sat?', saturation '+r.sat:''}`]; }),
+  Q('T09','HIGH_SOC','SOC 97 % : CV puis fin de charge',()=>{ const r=base(4,{soc0:0.97,Kacc:3000}); return [r.st==='DONE', `état final ${r.st}, SOC = ${fmt(r.soc*100,1)} %`]; }),
+  Q('T10','FAULT','Perte de refroidissement → OTP, MLI coupées, contacteur ouvert',()=>{ const r=base(2.5,{}, s=>{ if(s.t>1.5)s.inj.fan=true; }); return [r.fault&&r.fault.code==='OTP'&&!r.pfcOn&&!r.dcOn&&!r.contactor, r.fault?`${r.fault.code} à ${fmt(r.fault.t,3)} s : ${r.fault.detail}`:'aucun défaut']; }),
+  Q('T11','OVERVOLTAGE','Dérive capteur Vdc → DC_OV, Vdc max < 460 V',()=>{ let mx=0; const r=base(2.5,{}, s=>{ if(s.t>1.5)s.inj.vdc_sensor=true; mx=Math.max(mx,s.Vdc); }); return [r.fault&&r.fault.code==='DC_OV'&&mx<460, r.fault?`${r.fault.code} à ${fmt(r.fault.t,3)} s, Vdc max ${fmt(mx,1)} V`:'aucun défaut']; }),
+  Q('T12','OVERCURRENT','Consigne 45 A → BAT_OC en < 5 ms',()=>{ const r=base(1.7,{}, s=>{ if(s.t>1.5)s.inj.ibat_cmd=true; }); const dt=r.fault?r.fault.t-1.5:null; return [r.fault&&r.fault.code==='BAT_OC'&&dt<0.005, r.fault?`${r.fault.code} en ${fmt(dt*1e3,2)} ms`:'aucun défaut']; }),
+  Q('T13','STOP','Arrêt : MLI coupées et Ibat = 0 en ≤ 50 ms',()=>{ const r=base(1.6,{}, (s,c)=>{ if(s.t>1.5&&!c.s){ c.s=1; const k=S; S=s; cmdStop(); S=k; } }); return [r.st==='STOPPED'&&r.Ib===0&&!r.pfcOn, `état ${r.st}, Ibat = ${fmt(r.Ib,2)} A`]; }),
+  Q('T14','RESTART','Arrêt puis redémarrage : retour en CC ≤ 1 s',()=>{ const r=base(2.8,{}, (s,c)=>{ if(s.t>1.5&&!c.s){ c.s=1; const k=S; S=s; cmdStop(); S=k; } if(s.t>1.6&&!c.r){ c.r=1; const k=S; S=s; cmdStart(); S=k; } if(c.r&&s.st==='CC'&&!c.cc)c.cc=s.t; }); const c=r._ctx; return [!!c.cc&&c.cc-1.6<=1, c.cc?`CC retrouvé ${fmt(c.cc-1.6,2)} s après redémarrage`:`état ${r.st}`]; })];
+}
+function runTests(){
+  const list=TESTS(); const rows=[]; let i=0; $('#bTests').disabled=true;
+  setH('#testT',`<tr><th>Test</th><th>Critère</th><th>Résultat</th><th>Détail</th></tr>`);
+  const next=()=>{ if(i>=list.length){ const np=rows.filter(r=>r).length; setT('#testSum',`${np}/${list.length} PASS, topologie ${PFC_T[S.pfcTop].short} + ${DC_T[S.dcTop].short}`); $('#bTests').disabled=false; return; }
+    const t=list[i]; setT('#testSum',`Exécution ${t.id}…`);
+    setTimeout(()=>{ let ok=false, why=''; try{ [ok,why]=t.fn(); }catch(e){ why='erreur : '+e.message; }
+      rows.push(!!ok); $('#testT').insertAdjacentHTML('beforeend',`<tr><td class="n">${t.id}_${t.name}</td><td>${t.crit}</td><td class="${ok?'pass':'fail'}">${ok?'PASS':'FAIL'}</td><td>${why}</td></tr>`); i++; next(); },20); };
+  next();
+}
+
+/* ---------------- VÉHICULE, BMS, CAN, SIGNAUX ---------------- */
+const INJ=[['bat_cool','Refroidissement batterie'],['fan','Refroidissement OBC'],['vdc_sensor','Capteur Vdc −15 %'],['grid_freq','Fréquence 56 Hz'],['grid_loss','Coupure réseau'],['ibat_cmd','Consigne 45 A'],['contactor_open','Contacteur ouvert']];
+function drawVeh(){
+  const E=(id,x,y,w,h,l1,l2)=>`<g class="el" data-id="${id}" id="v_${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5"/><text x="${x+w/2}" y="${y+(l2?h/2-2:h/2+5)}" text-anchor="middle" font-weight="600">${l1}</text>${l2?`<text id="vt_${id}" x="${x+w/2}" y="${y+h/2+14}" text-anchor="middle" class="m">${l2}</text>`:''}</g>`;
+  let s=`<path d="M0 384H900" stroke="var(--line)" stroke-width="2"/>`;
+  s+=`<path class="body" d="M225 335L225 215Q230 175 290 170L420 160Q470 95 560 92L700 95Q760 100 800 160L860 185Q885 195 885 250L885 335Z"/>`;
+  s+=`<circle cx="330" cy="342" r="42" style="fill:var(--ink)"/><circle cx="330" cy="342" r="18" style="fill:var(--off)"/><circle cx="770" cy="342" r="42" style="fill:var(--ink)"/><circle cx="770" cy="342" r="18" style="fill:var(--off)"/>`;
+  s+=`<path class="cable" d="M130 250C180 330 222 300 258 236"/>`+`<path id="f_vac" class="flow acf" d="M130 250C180 330 222 300 258 236"/>`;
+  s+=`<path id="v_cp" class="can" d="M130 236C176 312 214 284 250 226"/><text x="150" y="330" class="m">câble mode 3 : L, N, PE, CP, PP</text>`;
+  s+=E('evse',18,110,112,190,'Borne AC','32 A')+`<text x="74" y="200" text-anchor="middle" class="m">RCD + contacteur</text><text id="vt_cp" x="74" y="222" text-anchor="middle" class="m">CP</text>`;
+  s+=E('inlet',240,208,30,36,'T2','');
+  s+=E('obc',280,184,112,58,'OBC','—')+E('hvjb',420,184,132,58,'Jonction HV','K+ K− ouverts');
+  s+=E('vcu',590,118,90,46,'VCU','')+E('lv',790,118,72,46,'12 V','')+E('inv',760,196,112,58,'Onduleur','au repos');
+  s+=`<g class="el" data-id="pack" id="v_pack"><rect x="280" y="262" width="424" height="60" rx="6"/></g><text x="284" y="336" class="m">pack HV 100s, 10 modules</text>`;
+  for(let j=0;j<10;j++) s+=`<g class="el" data-id="m${j}" id="v_m${j}"><rect x="${288+j*41}" y="269" width="36" height="46" rx="3"/><rect id="vm_${j}" x="${290+j*41}" y="313" width="32" height="0" style="fill:var(--bat);opacity:.55"/><text x="${306+j*41}" y="296" text-anchor="middle" font-size="11">M${j+1}</text></g>`;
+  s+=E('bms',712,266,62,50,'BMS','');
+  s+=`<path id="f_vac2" class="flow acf" d="M270 226H280"/><path id="f_vdc" class="flow dcf" d="M392 213H420"/><path id="f_vbat" class="flow batf" d="M486 242V269"/>`;
+  s+=`<path class="w" style="stroke:var(--ink);stroke-width:2;fill:none" d="M270 226H280M392 213H420M486 242V262"/>`;
+  s+=`<path id="v_can" class="can" d="M300 104H745M336 104V184M486 104V184M635 104V118M745 104V266"/><text x="520" y="98" class="m">CAN véhicule 500 kbit/s</text>`;
+  s+=`<path id="v_cp2" class="can" d="M252 208V150H312V184"/><text x="256" y="144" class="m">CP/PP</text>`;
+  $('#vehSvg').innerHTML=s;
+  $$('#vehSvg .el').forEach(g=>g.addEventListener('click',()=>{ $$('#vehSvg .el').forEach(x=>x.classList.remove('sel')); g.classList.add('sel'); vehSel=g.dataset.id; vehInfo(); }));
+  ['vac','vac2','vdc','vbat'].forEach(id=>FL[id]=$('#f_'+id));
+  $('#injBtns').innerHTML=INJ.map(([k,l])=>`<button class="tog" data-k="${k}">${l}</button>`).join('')+`<button class="tog" id="injClr">Retirer les injections</button>`;
+  $$('#injBtns [data-k]').forEach(b=>b.onclick=()=>{ S.inj[b.dataset.k]=!S.inj[b.dataset.k]; });
+  $('#injClr').onclick=()=>{ S.inj={}; };
+}
+let vehSel=null;
+function cpState(){ const chg=['PRECHARGE','PFC_START','DC_REG','DCDC_START','CC','CV'].includes(S.st); return chg?{s:'C',v:6,t:'charge demandée (S2 fermé)'}:{s:'B',v:9,t:S.st==='FAULT'?'véhicule en défaut, pas de demande':'véhicule connecté, pas de demande'}; }
+function modInfo(j){ let mn=9,mx=0,sum=0,soc=0; for(let i=j*10;i<j*10+10;i++){ const v=cellV(i); mn=Math.min(mn,v); mx=Math.max(mx,v); sum+=v; soc+=cellSoc(i); } return {mn,mx,sum,soc:soc/10}; }
+function vehInfo(){
+  const el=$('#vehInfo'), id=vehSel; if(!id)return; const M=S.meas||{}, cp=cpState();
+  const tb=(t,rows,d)=>`<h4 style="margin:0 0 6px">${t}</h4><table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>${d?`<p class="note" style="margin:8px 0 0">${d}</p>`:''}`;
+  let h='';
+  if(id==='evse'||id==='inlet') h=tb('Borne AC et câble',[['État CP',cp.s+' ('+cp.v+' V)'],['Rapport cyclique CP',fmt(P.Ievse/0.6,1)+' %'],['Courant autorisé',fmt(P.Ievse,0)+' A'],['Résistance PP','220 Ω (câble 32 A)'],['Puissance max autorisée',fmt(P.Ievse*P.Vrms/1000,2)+' kW']],'La borne annonce le courant maximal par le rapport cyclique du signal CP (I = 0,6 A × D%). L\u2019OBC limite sa puissance en conséquence.');
+  else if(id==='obc') h=tb('Chargeur embarqué',[['Topologie',PFC_T[S.pfcTop].short+' + '+DC_T[S.dcTop].short],['État',STATES[S.st]],['P réseau',fmt((M.P||0)/1000,2)+' kW'],['Sortie',fmt(S.Vterm,0)+' V, '+fmt(S.Ib,1)+' A'],['η',pct(M.eta)],['T radiateur',fmt(S.Ths,0)+' °C']],'Reçoit la consigne tension/courant du BMS par CAN et régule en boucle fermée. Détail dans l\u2019onglet Schéma et commande.');
+  else if(id==='hvjb') h=tb('Boîte de jonction HV',[['K+ (positif)',S.contactor?'fermé':'ouvert'],['K− (négatif)',S.contactor?'fermé':'ouvert'],['Fusible charge','40 A (est.)'],['Courant',fmt(S.Ib,1)+' A']],'Les contacteurs sont commandés par le BMS. Ils ne se ferment qu\u2019une fois le bus DC de l\u2019OBC régulé, et s\u2019ouvrent au moindre défaut.');
+  else if(id==='bms'||id==='pack') h=tb('BMS et pack',[['SOC',pct(S.soc)],['V pack',fmt(S.Vterm,1)+' V'],['I pack',fmt(S.Ib,1)+' A'],['Vcell max',fmt(S.VcellMax,3)+' V'],['T batterie',fmt(S.Tbat,1)+' °C'],['Consigne V (CAN)',fmt(S.Vreq,1)+' V'],['Consigne I (CAN)',fmt(S.Ireq,1)+' A'],['Déclassement thermique',pct(S.derate,0)]],'Le BMS calcule les limites et les envoie à l\u2019OBC toutes les 100 ms. Il déclasse le courant au-delà de 45 °C et déclenche à 55 °C.');
+  else if(id==='vcu') h=tb('VCU',[['Autorisation de charge',['CC','CV','DCDC_START','DC_REG','PFC_START','PRECHARGE'].includes(S.st)?'oui':'non'],['Position','P (verrouillé)'],['Traction','inhibée pendant la charge']],'Superviseur véhicule : autorise la charge, inhibe la traction et affiche l\u2019état au conducteur.');
+  else if(id==='inv') h=tb('Onduleur de traction',[['État','inhibé (véhicule en charge)']],'Non utilisé en charge AC. Partage le bus HV batterie.');
+  else if(id==='lv') h=tb('Batterie 12 V',[['Rôle','alimente BMS, VCU et contrôle OBC']],'');
+  else if(id[0]==='m'){ const j=+id.slice(1), mi=modInfo(j); h=tb('Module M'+(j+1)+' (10 cellules)',[['Tension module',fmt(mi.sum,2)+' V'],['Cellule min',fmt(mi.mn,3)+' V'],['Cellule max',fmt(mi.mx,3)+' V'],['SOC moyen',pct(mi.soc)],['Écart',fmt((mi.mx-mi.mn)*1000,1)+' mV']],'Chaque cellule a une capacité légèrement différente, donc un SOC et une tension légèrement différents.'); }
+  el.innerHTML=h;
+}
+function statusOf(v,lo,hi){ if(!isFinite(v))return ['—','']; if((hi!==null&&v>hi)||(lo!==null&&v<lo))return ['DÉFAUT','st-f'];
+  if(hi!==null&&v>0.9*hi&&hi>0)return ['ALERTE','st-al']; return ['OK','st-ok']; }
+function updateVeh(full){
+  const M=S.meas||{}, live=RUNNING.includes(S.st), f=S.st==='FAULT'?S.fault.code:'';
+  const pac=live?Math.max(0,M.P||0):0;
+  setFlow('vac',live&&Math.abs(S.iL)>0.1,false,pac/7400); setFlow('vac2',live&&Math.abs(S.iL)>0.1,false,pac/7400);
+  setFlow('vdc',S.Ib>0.1,false,S.Ib/25); setFlow('vbat',S.Ib>0.1,false,S.Ib/25);
+  const can=$('#v_can'); if(can) can.classList.toggle('live',S.st!=='OFF'); $('#v_cp')&&$('#v_cp').classList.toggle('live',true); $('#v_cp2')&&$('#v_cp2').classList.toggle('live',true);
+  const fl={obc:['AC_OC','DC_OV','DC_UV','OTP','SOFTSTART','PRECH','GRID_F','AC_UV'],hvjb:['CONT'],bms:['BAT_OV','BAT_OC','CELL_OV','BAT_OT'],pack:['CELL_OV','BAT_OT']};
+  Object.entries(fl).forEach(([k,c])=>{ const g=$('#v_'+k); if(g){ g.classList.toggle('flt',c.includes(f)); g.classList.toggle('act',!c.includes(f)&&((k==='obc'&&live)||(k==='hvjb'&&S.contactor)||(k==='bms'&&S.Ib>0.1))); } });
+  setT('#vt_obc',live?fmt(pac/1000,2)+' kW':STATES[S.st]); setT('#vt_hvjb',S.contactor?'K+ K− fermés':'K+ K− ouverts');
+  setT('#vt_evse',P.Ievse+' A'); const cp=cpState(); setT('#vt_cp','CP '+cp.s+', '+fmt(P.Ievse/0.6,1)+' %');
+  for(let j=0;j<10;j++){ const mi=modInfo(j), r=$('#vm_'+j); if(r){ const hh=40*clamp(mi.soc,0,1); r.setAttribute('y',313-hh); r.setAttribute('height',hh); } }
+  if(!full)return;
+  if(vehSel) vehInfo();
+  setH('#cpBox',`<table class="t"><tr><th>Signal</th><th>Valeur</th><th>Signification</th></tr>
+   <tr><td>État CP</td><td class="n">${cp.s} (${cp.v} V)</td><td>${cp.t}</td></tr>
+   <tr><td>Rapport cyclique CP</td><td class="n">${fmt(P.Ievse/0.6,1)} %</td><td>courant autorisé ${P.Ievse} A (0,6 A par %)</td></tr>
+   <tr><td>PP</td><td class="n">220 Ω</td><td>câble de 32 A détecté</td></tr>
+   <tr><td>Puissance max borne</td><td class="n">${fmt(P.Ievse*P.Vrms/1000,2)} kW</td><td>l'OBC plafonne sa consigne à min(P réglée, borne)</td></tr>
+   <tr><td>Consigne effective</td><td class="n">${fmt(Math.min(P.Pset,P.Ievse*P.Vrms)/1000,2)} kW</td><td>côté réseau</td></tr></table>`);
+  let mx=0,mn=9; for(let i=0;i<100;i++){ const v=cellV(i); mx=Math.max(mx,v); mn=Math.min(mn,v); }
+  const bal = S.st==='CV' && (mx-mn)>0.01;
+  let mods=''; for(let j=0;j<10;j++){ const mi=modInfo(j); mods+=`<div class="mod ${Math.abs(mi.mx-mx)<1e-6?'hi':''}"><b>M${j+1} ${fmt(mi.sum,1)} V</b>${fmt(mi.mn,3)}–${fmt(mi.mx,3)} V<div class="bar"><div style="width:${clamp(mi.soc,0,1)*100}%"></div></div></div>`; }
+  setH('#bmsBox',`<div class="kv"><span>État BMS</span><span>${f&&fl.bms.includes(f)?'DÉFAUT':(S.st==='DONE'?'DONE':(S.st==='CV'?'CV':(S.Ib>0.1?'CHARGING':'READY')))}</span>
+    <span>Pack</span><span>${fmt(S.Vterm,1)} V, ${fmt(S.Ib,1)} A, SOC ${fmt(S.soc*100,1)} %</span>
+    <span>Cellules min / max</span><span>${fmt(mn,3)} / ${fmt(mx,3)} V (Δ ${fmt((mx-mn)*1000,0)} mV)</span>
+    <span>T batterie</span><span>${fmt(S.Tbat,1)} °C${S.derate<1?' (déclassement '+pct(S.derate,0)+')':''}</span>
+    <span>Consignes CAN</span><span>Vreq ${fmt(S.Vreq,1)} V, Ireq ${fmt(S.Ireq,1)} A</span>
+    <span>Contacteurs</span><span>${S.contactor?'K+ et K− fermés':'ouverts'}</span>
+    <span>Équilibrage</span><span>${bal?'passif actif (cellules hautes)':'inactif'}</span></div><div class="modgrid">${mods}</div>`);
+  const flt=S.fault&&S.st==='FAULT';
+  const rows=[['0x1A0','VCU_ChargeCmd','VCU → OBC, BMS','100 ms',`ChgAuth=${live?1:0}, Gear=P`],
+    ['0x2B0','BMS_ChargeReq','BMS → OBC','100 ms',`Vreq=${fmt(S.Vreq,1)} V, Ireq=${fmt(S.Ireq,1)} A, ChgEn=${(live||S.st==='OFF')&&!flt?1:0}`],
+    ['0x2B1','BMS_Status','BMS → VCU, OBC','100 ms',`SOC=${fmt(S.soc*100,1)} %, Vpack=${fmt(S.Vterm,1)} V, Ipack=${fmt(S.Ib,1)} A, Tmax=${fmt(S.Tbat,1)} °C, K=${S.contactor?'fermé':'ouvert'}`],
+    ['0x2B2','BMS_CellInfo','BMS → VCU','500 ms',`Vmin=${fmt(mn,3)} V, Vmax=${fmt(mx,3)} V, Bal=${bal?1:0}`],
+    ['0x3C0','OBC_Status','OBC → BMS, VCU','100 ms',`State=${S.st}, Vout=${fmt(S.Vterm,1)} V, Iout=${fmt(S.Ib,1)} A, Pac=${fmt(pac,0)} W, Ths=${fmt(S.Ths,0)} °C`],
+    ['0x3C1','OBC_Grid','OBC → VCU','500 ms',`Vac=${fmt(live?M.Vrms:P.Vrms,0)} V, Iac=${fmt(live?M.Irms:0,1)} A, f=${fmt(S.fP,2)} Hz, CP=${cp.s} ${fmt(P.Ievse/0.6,1)} %`],
+    ['0x3CF','OBC_Fault','OBC → VCU','sur événement',flt?`Code=${S.fault.code}, t=${fmt(S.fault.t,3)} s, ${S.fault.msg}`:'aucune trame (pas de défaut)']];
+  setH('#canT','<tr><th>ID</th><th>Message</th><th>Sens</th><th>Période</th><th>Contenu</th></tr>'+rows.map(r=>`<tr${r[1]==='OBC_Fault'&&flt?' class="st-f"':''}><td class="n">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td class="n" style="white-space:normal">${r[4]}</td></tr>`).join(''));
+  const dc=DC_T[S.dcTop];
+  const sig=[['Réseau','Tension réseau (rms)',live?M.Vrms:P.Vrms*(S.inj.grid_loss?0:1),'V',0,'≥ '+fmt(0.6*DV.Vpk/Math.SQRT2,0)+' V',[0.6*DV.Vpk/Math.SQRT2,null],'AC_UV'],
+   ['Réseau','Fréquence (PLL)',S.fP,'Hz',2,'47,5–52,5 Hz',[47.5,52.5],'GRID_F'],
+   ['PFC','Courant réseau crête',live?M.Ipk:Math.abs(S.iL),'A',1,'≤ 65 A',[null,65],'AC_OC'],
+   ['PFC','Facteur de puissance',live?M.PF:NaN,'',4,'info',[null,null],''],
+   ['PFC','THD courant',live?M.THD*100:NaN,'%',2,'info (h ≤ 25)',[null,null],''],
+   ['PFC','T radiateur OBC',S.Ths,'°C',0,'≤ 100 °C',[null,100],'OTP'],
+   ['Bus DC','Tension bus Vdc',S.Vdc,'V',1,'330–450 V en charge',[live&&S.st!=='PFC_START'?330:null,450],'DC_OV'],
+   ['Bus DC','Ondulation 100 Hz',live?M.dVdc:NaN,'V c-c',1,'info',[null,null],''],
+   ['DC/DC','Fréquence / commande',dc.kind==='fha'?S.fsw/1e3:S.phi,dc.kind==='fha'?'kHz':'°',1,dc.kind==='fha'?`${fmt(P.fmin/1e3,0)}–${fmt(P.fmax/1e3,0)} kHz`:'0–90° (DAB), 0–171° (PSFB)',[null,null],''],
+   ['DC/DC','Courant primaire rms',S.Ipri,'A',1,'info',[null,null],''],
+   ['Batterie','Tension pack',S.Vterm,'V',1,'≤ 426 V',[null,426],'BAT_OV'],
+   ['Batterie','Courant pack',S.Ib,'A',1,'≤ 36 A',[null,36],'BAT_OC'],
+   ['Batterie','Cellule max',S.VcellMax,'V',3,'≤ '+fmt(P.Vcell_ov,2)+' V',[null,P.Vcell_ov],'CELL_OV'],
+   ['Batterie','Température pack',S.Tbat,'°C',1,'≤ 55 °C (déclassement dès 45 °C)',[null,55],'BAT_OT'],
+   ['Batterie','SOC',S.soc*100,'%',1,'info',[null,null],'']];
+  setH('#sigT','<tr><th>Étage</th><th>Signal</th><th>Valeur</th><th>Seuil</th><th>État</th></tr>'+sig.map(r=>{ let [t,c]=r[6][0]===null&&r[6][1]===null?['—','']:statusOf(r[2],r[6][0],r[6][1]); if(f&&r[7]&&r[7]===f){t='DÉFAUT';c='st-f';} if(r[7]==='DC_OV'&&f==='DC_UV'){t='DÉFAUT';c='st-f';}
+    return `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${fmt(r[2],r[4])} ${r[3]}</td><td>${r[5]}</td><td class="${c}">${t}</td></tr>`; }).join(''));
+  $$('#injBtns [data-k]').forEach(b=>b.setAttribute('aria-pressed',S.inj[b.dataset.k]?'true':'false'));
+  setH('#faultT',S.faultLog.length?'<tr><th>t (s)</th><th>Code</th><th>Défaut</th><th>Détail</th><th>État au déclenchement</th></tr>'+S.faultLog.map(x=>`<tr><td class="n">${fmt(x.t,3)}</td><td class="n st-f">${x.code}</td><td>${x.msg}</td><td>${x.detail}</td><td>${STATES[x.st]||x.st}</td></tr>`).join(''):'<tr><td class="note">Aucun défaut enregistré.</td></tr>');
+}
+
+/* ---------------- COMMANDE NUMÉRIQUE EN BOUCLE FERMÉE ---------------- */
+function drawCtl(){
+  const Bx=(cls,x,y,w,h,t,id)=>`<rect class="${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="5"/><text x="${x+w/2}" y="${y+17}" text-anchor="middle" font-weight="600">${t}</text><text class="v" id="${id}" x="${x+w/2}" y="${y+35}" text-anchor="middle"></text>`;
+  let s=`<defs><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" style="fill:var(--ctl)"/></marker><marker id="arg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" style="fill:var(--muted)"/></marker><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" style="fill:var(--fault)"/></marker></defs>`;
+  const plant=[[10,80,'Réseau','k_src'],[110,74,'Lboost','k_l'],[200,100,'Q1–Q4 PFC','k_pfc'],[320,74,'Cdc','k_c'],[420,110,'Q5–Q8 DC/DC','k_dc'],[545,95,'Tx + redr.','k_tx'],[655,70,'K+ K−','k_k'],[740,72,'Batterie','k_b']];
+  plant.forEach(([x,w,t,id])=>s+=Bx('pl',x,20,w,46,t,id));
+  s+=`<path class="pw" d="M90 43H110M184 43H200M300 43H320M394 43H420M530 43H545M640 43H655M725 43H740"/>`;
+  s+=`<rect class="ecu" x="8" y="120" width="802" height="340" rx="10"/><text x="18" y="138" style="fill:var(--ctl)" font-weight="700">ECU OBC : DSP, boucle PFC à 50 kHz, boucle DC/DC à 100 kHz</text>`;
+  // capteurs
+  s+=`<path class="sn" d="M50 66V160"/><path class="sn" d="M147 66V126H600V160"/><path class="sn" d="M357 66V132H205V160"/><path class="sn" d="M776 66V100H814V256H336V270"/>`;
+  s+=`<text x="54" y="84" class="m">v_g</text><text x="151" y="84" class="m">i_L</text><text x="361" y="84" class="m">V_dc</text><text x="780" y="84" class="m">I_bat, V_bat</text>`;
+  // chaîne PFC
+  s+=Bx('bx',20,160,110,46,'PLL SOGI','c_pll')+Bx('bx',150,160,110,46,'Filtre 10 ms','c_flt')+Bx('bx',280,160,110,46,'PI tension','c_piv')+Bx('bx',400,160,110,46,'Î × sin θ','c_mul')+Bx('bx',540,160,120,46,'PI courant + ff','c_pii')+Bx('bx',670,160,132,46,'MLI + temps mort','c_mli');
+  s+=`<path class="ar" d="M130 190H148"/><path class="ar" d="M260 183H278"/><path class="ar" d="M390 183H398"/><path class="ar" d="M510 183H538"/><path class="ar" d="M660 183H668"/><path class="ar" d="M75 206V222H455V208"/><text x="120" y="218" class="m">sin θ</text>`;
+  s+=`<path class="ar" d="M736 160V96H250V68"/><text x="600" y="92" class="m">grilles Q1–Q4 (drivers isolés)</text>`;
+  // chaîne DC/DC
+  s+=Bx('bx',20,270,110,46,'CAN BMS','c_can')+Bx('bx',150,270,110,46,'CC / CV','c_ccv')+Bx('bx',280,270,110,46,'PI courant Ibat','c_pio')+Bx('bx',400,270,120,46,'Inversion gain','c_inv')+Bx('bx',540,270,120,46,'Oscillateur','c_vco')+Bx('bx',670,270,132,46,'MLI pont + drivers','c_mli2');
+  s+=`<path class="ar" d="M130 293H148"/><path class="ar" d="M260 293H278"/><path class="ar" d="M390 293H398"/><path class="ar" d="M520 293H538"/><path class="ar" d="M660 293H668"/>`;
+  s+=`<path class="ar" d="M736 270V240H526V68"/><text x="540" y="236" class="m">grilles Q5–Q8</text>`;
+  // supervision
+  s+=Bx('sv',20,380,250,50,'Machine d\u2019états','c_sm')+Bx('sv',290,380,250,50,'Protections (verrouillées)','c_pr')+Bx('sv',560,380,242,50,'Relais K1, contacteurs K+ K−','c_rel');
+  s+=`<path class="en" d="M540 372H652V210H668"/><path class="en" d="M652 320V300H668"/><text x="560" y="366" class="m" style="fill:var(--fault)">autorisation MLI</text><path class="en" d="M270 405H288"/><path class="en" d="M540 405H558"/>`;
+  $('#ctlSvg').innerHTML=s;
+}
+function updateCtl(){
+  const M=S.meas||{}, dc=DC_T[S.dcTop];
+  const T=(id,v)=>{ const e=document.getElementById(id); if(e&&e.textContent!==v)e.textContent=v; };
+  T('k_src',fmt(S.vg,0)+' V'); T('k_l',fmt(S.iL,1)+' A'); T('k_pfc',S.pfcOn?'m = '+fmt(S.m,2):'inhibé'); T('k_c',fmt(S.Vdc,0)+' V'); T('k_dc',S.dcOn?(dc.kind==='fha'?fmt(S.fsw/1e3,1)+' kHz':'φ '+fmt(S.phi,0)+'°'):'inhibé'); T('k_tx','n = '+fmt(dc.kind==='psfb'?P.nPS:P.n,2)); T('k_k',S.contactor?'fermés':'ouverts'); T('k_b',fmt(S.Vterm,0)+' V, '+fmt(S.Ib,1)+' A');
+  T('c_pll','f '+fmt(S.fP,2)+' Hz, θ '+fmt(S.thP,2)); T('c_flt',fmt(S.VdcF,1)+' V'); T('c_piv','e '+fmt(S.VrefRamp-S.VdcF,1)+' V → Î '+fmt(S.Ipk,1)+' A');
+  T('c_mul','i_réf '+fmt(S.iref,1)+' A'); T('c_pii','e '+fmt(S.iref-S.iL,2)+' A'); T('c_mli',S.pfcOn?'d '+fmt((1-Math.abs(S.m))*100,0)+' %, '+fmt(P.fswPFC/1e3,0)+' kHz':'MLI coupée');
+  T('c_can','Vreq '+fmt(S.Vreq,0)+' V, Ireq '+fmt(S.Ireq,0)+' A'); T('c_ccv',(S.st==='CV'?'CV':S.st==='CC'?'CC':'—')+', Iréf '+fmt(S.Iref,1)+' A'); T('c_pio','e '+fmt(S.Iref-S.Ib,2)+' A');
+  const ivl=document.getElementById('c_inv'); if(ivl) ivl.previousElementSibling.textContent=dc.kind==='fha'?'Inversion gain FHA':(dc.kind==='dab'?'Inversion P(φ)':'Rapport Deff');
+  T('c_inv',dc.kind==='fha'?'M '+fmt(S.gain,3)+', Q '+fmt(S.Q,2):(dc.kind==='dab'?'φ '+fmt(S.phi,1)+'°':'D '+fmt(S.Deff,2)));
+  T('c_vco',dc.kind==='fha'?fmt(S.fsw/1e3,1)+' kHz'+(S.sat?' ('+S.sat+')':''):fmt(S.fsw/1e3,0)+' kHz fixe');
+  T('c_mli2',S.dcOn?(S.burst?'burst':'50 %, temps mort'):'MLI coupée');
+  T('c_sm',STATES[S.st]); T('c_pr',S.st==='FAULT'?S.fault.code+' : '+S.fault.msg:'aucun défaut'); T('c_rel','K1 '+(S.relay?'fermé':'ouvert')+', K± '+(S.contactor?'fermés':'ouverts'));
+}
+
+/* ---------------- CHAÎNE COMPLÈTE : ponts, pré-charge, décharge, câbles ---------------- */
+function drawChain(){
+  const t=S.pfcTop, dc=DC_T[S.dcTop];
+  const sw=(x,yc,id,lab,left)=>{ const tx=left?x-14:x+14, an=left?'end':'start'; return `<g id="ch_${id}" class="comp"><rect class="b" x="${x-9}" y="${yc-14}" width="18" height="28" rx="3"/><path class="g" d="M${x-2} ${yc-8}V${yc+8}M${x+3} ${yc-8}V${yc+8}M${x-9} ${yc}H${x-2}"/><text x="${tx}" y="${yc+4}" text-anchor="${an}">${lab}</text></g>`; };
+  const dio=(x,y1,y2,lab)=>{ const m=(y1+y2)/2; return `<path class="w" d="M${x} ${y1}V${m-7}M${x} ${m+7}V${y2}"/><path d="M${x-8} ${m+7}H${x+8}L${x} ${m-7}Z" style="fill:var(--panel);stroke:var(--ink);stroke-width:1.4"/><path class="g" d="M${x-8} ${m-7}H${x+8}"/><text x="${x+12}" y="${m+4}">${lab}</text>`; };
+  const resV=(x,y1,y2,lab)=>{ const m=(y1+y2)/2; let d=`M${x} ${y1}V${m-24}`; for(let k=0;k<6;k++) d+=`l${k%2?-8:8} 4 l${k%2?8:-8} 4`; d+=`V${y2}`; return `<path class="g" d="${d}"/><text x="${x+12}" y="${m+4}">${lab}</text>`; };
+  const resH=(x1,x2,y,lab)=>{ const m=(x1+x2)/2; let d=`M${x1} ${y}H${m-24}`; for(let k=0;k<6;k++) d+=`l4 ${k%2?8:-8} l4 ${k%2?-8:8}`; d+=`H${x2}`; return `<path class="g" d="${d}"/><text x="${m}" y="${y-12}" text-anchor="middle">${lab}</text>`; };
+  const contact=(x1,x2,y,id,lab)=>`<circle class="node" cx="${x1}" cy="${y}" r="3"/><circle class="node" cx="${x2}" cy="${y}" r="3"/><path id="${id}" class="g" style="stroke-width:2.4" d="M${x1} ${y}L${x2} ${y-16}"/><text x="${(x1+x2)/2}" y="${y+18}" text-anchor="middle">${lab}</text>`;
+  const coilH=(x1,x2,y,lab)=>{ const r=(x2-x1)/8; let d=`M${x1} ${y}`; for(let k=0;k<4;k++)d+=` a${r} ${r} 0 0 1 ${2*r} 0`; return `<path class="g" d="${d}"/><text x="${(x1+x2)/2}" y="${y-r-6}" text-anchor="middle">${lab}</text>`; };
+  const capVv=(x,y1,y2,lab)=>{ const m=(y1+y2)/2; return `<path class="w" d="M${x} ${y1}V${m-5}M${x} ${m+5}V${y2}"/><path class="g" style="stroke-width:2.6" d="M${x-13} ${m-5}H${x+13}M${x-13} ${m+5}H${x+13}"/><text x="${x+16}" y="${m+4}">${lab}</text>`; };
+  let s='';
+  // zones
+  s+=`<rect x="6" y="6" width="104" height="318" rx="6" style="fill:none;stroke:var(--line);stroke-dasharray:4 4"/><text x="12" y="20" class="m">borne + câble</text>`;
+  s+=`<rect x="118" y="6" width="330" height="318" rx="6" style="fill:none;stroke:var(--line);stroke-dasharray:4 4"/><text x="124" y="20" class="m">entrée, pré-charge, PFC</text>`;
+  s+=`<rect x="456" y="6" width="120" height="318" rx="6" style="fill:none;stroke:var(--line);stroke-dasharray:4 4"/><text x="462" y="20" class="m">bus DC, décharge</text>`;
+  s+=`<rect x="584" y="6" width="428" height="318" rx="6" style="fill:none;stroke:var(--line);stroke-dasharray:4 4"/><text x="590" y="20" class="m">DC/DC isolé ${dc.short}</text>`;
+  s+=`<rect x="1020" y="6" width="134" height="318" rx="6" style="fill:none;stroke:var(--line);stroke-dasharray:4 4"/><text x="1026" y="20" class="m">contacteurs, batterie</text>`;
+  // source + câble
+  s+=`<circle cx="36" cy="160" r="18" style="fill:var(--panel);stroke:var(--ink);stroke-width:1.6"/><path class="g" d="M26 160q5 -10 10 0t10 0"/>`;
+  s+=`<path class="cable" d="M36 142V110H118M36 178V210H118" style="stroke:var(--line);stroke-width:8;fill:none"/>`+W('M36 142V110H140')+W('M36 178V210H420');
+  // K1 + Rpre
+  s+=W('M130 110V70H146')+resH(146,202,70,'Rpre '+P.Rpre+' Ω')+W('M202 70H212V110')+contact(146,202,110,'k1blade','K1');
+  s+=W('M202 110H224')+`<rect class="box" x="224" y="96" width="30" height="28" rx="3"/><text x="239" y="114" text-anchor="middle" font-size="11">CEM</text>`+W('M254 110H266')+coilH(266,326,110,'Lboost')+W('M326 110H360');
+  // pont PFC
+  s+=`<path class="rail" d="M360 40H630M360 280H630"/>`+W('M360 40V280')+W('M420 40V280');
+  const pfcLab = t==='totem'?['Q1','Q2','Q3','Q4']:(t==='bridgeless'?['Da','Qa','Db','Qb']:['D+','Q','D−','D4']);
+  s+=sw(360,75,'Q1',pfcLab[0],true)+sw(360,195,'Q2',pfcLab[1],true)+sw(420,125,'Q3',pfcLab[2])+sw(420,245,'Q4',pfcLab[3]);
+  s+=NODE(360,110)+NODE(420,210)+`<text x="390" y="304" text-anchor="middle" class="m">${PFC_T[t].short}${t==='diode'||t==='inter'?' (vue équivalente)':''}</text>`;
+  // bus DC + décharge
+  s+=capVv(480,40,280,'Cdc')+NODE(480,40)+NODE(480,280)+W('M530 40V60')+resV(530,60,150,'Rdis '+P.Rdis+' Ω')+W('M530 150V200')+sw(530,215,'Qd','Qdis')+W('M530 229V280')+NODE(530,40)+NODE(530,280);
+  s+=W('M560 40V120')+resV(560,120,200,'')+W('M560 200V280')+`<text x="566" y="226" font-size="10" class="m">100 kΩ</text>`;
+  // pont primaire
+  s+=W('M630 40V280')+W('M690 40V280')+sw(690,100,'Q5','Q5')+sw(690,220,'Q6','Q6')+sw(630,100,'Q7','Q7',true)+sw(630,220,'Q8','Q8',true);
+  s+=NODE(630,160)+NODE(690,160)+W('M630 160H612V304H840V190');
+  if(dc.kind==='fha'){ s+=W('M690 160H704')+coilH(704,748,160,'Lr')+W('M748 160H760')+`<path class="w" d="M760 160H770M780 160H790"/><path class="g" style="stroke-width:2.6" d="M770 148V172M780 148V172"/><text x="775" y="142" text-anchor="middle">Cr</text>`+W('M790 160H810V130H840'); }
+  else s+=W('M690 160H704')+coilH(704,764,160,'Lk')+W('M764 160H810V130H840');
+  // transformateur
+  { let d1='M840 130', d2='M870 130'; for(let k=0;k<4;k++){ d1+=' a7.5 7.5 0 0 1 0 15'; d2+=' a7.5 7.5 0 0 0 0 15'; } s+=`<path class="g" d="${d1}"/><path class="g" d="${d2}"/><path class="g" d="M853 126V194M857 126V194"/><path class="iso" style="stroke:var(--ctl);stroke-width:1.5;stroke-dasharray:6 5" d="M855 40V120M855 200V300"/><text x="855" y="212" text-anchor="middle" font-size="11">Tx</text>`; }
+  // pont secondaire
+  const secD = S.dcTop==='psfb'?['D5','D6','D7','D8']:(dc.kind==='dab'||S.dcTop==='cllc'?['Q9','Q10','Q11','Q12']:['SR1','SR2','SR3','SR4']);
+  s+=`<path class="rail" d="M920 70H1130M920 250H1130"/>`+W('M870 130H920')+W('M870 190H980');
+  if(S.dcTop==='psfb'){ s+=dio(920,70,130,secD[0])+dio(920,130,250,secD[1])+dio(980,70,190,secD[2])+dio(980,190,250,secD[3]); }
+  else { s+=W('M920 70V250')+W('M980 70V250')+sw(920,100,'S1',secD[0],true)+sw(920,190,'S2',secD[1],true)+sw(980,130,'S3',secD[2])+sw(980,220,'S4',secD[3]); }
+  s+=NODE(920,130)+NODE(980,190)+capVv(1004,70,250,'Co')+NODE(1004,70)+NODE(1004,250);
+  // câble batterie + contacteurs
+  s+=`<path d="M1020 70H1046M1086 70H1130M1020 250H1046M1086 250H1130" style="stroke:var(--line);stroke-width:8;fill:none"/>`+contact(1046,1086,70,'kpblade','K+')+contact(1046,1086,250,'knblade','K−');
+  s+=`<path class="w" d="M1130 70V142M1130 178V250"/><path class="g" style="stroke-width:2.6" d="M1116 142H1144M1122 150H1138M1116 158H1144M1122 166H1138M1116 174H1144"/><text x="1128" y="200" text-anchor="end">Batterie</text>`;
+  // flux
+  s+=FLOW('xacP','M36 142V110H130V70H212V110H360','acf')+FLOW('xac','M36 142V110H360','acf')+FLOW('xacR','M420 210H36V178','acf');
+  s+=FLOW('xdcP','M360 40H630','dcf')+FLOW('xdcN','M630 280H360','dcf')+FLOW('xdis','M480 40H530V280H480V40','disf');
+  s+=FLOW('xpri','M690 160H810V130H840V190V304H612V160H630','resf')+FLOW('xsec','M870 130H920M980 190H870','resf')+FLOW('xbat','M950 70H1130V250H950','batf');
+  // mesures
+  s+=`<text id="xt_ac" x="12" y="316" class="v"></text><text id="xt_pre" x="124" y="316" class="v"></text><text id="xt_dis" x="462" y="316" class="v"></text><text id="xt_dc" x="590" y="316" class="v"></text><text id="xt_bat" x="1026" y="316" class="v"></text>`;
+  $('#chainSvg').innerHTML=s;
+  $$('#chainSvg .flow').forEach(e=>FL[e.id.slice(2)]=e);
+}
+function updateChain(){
+  const ai=Math.abs(S.iL), mag=Math.min(1,ai/40), pol=Math.abs(S.iL)>0.05?Math.sign(S.iL):(S.vg>=0?1:-1), cond=ai>0.05;
+  const pre=S.st==='PRECHARGE'&&!S.relay;
+  setFlow('xacP',cond&&pre,pol<0,Math.max(mag,0.3)); setFlow('xac',cond&&!pre,pol<0,mag); setFlow('xacR',cond,pol<0,Math.max(mag,pre?0.3:0));
+  const pd=Math.min(1,Math.max(S.PdcdcIn, S.iDCpfc*S.Vdc)/7400);
+  setFlow('xdcP',S.iDCpfc>0.05||S.PdcdcIn>50,false,pd); setFlow('xdcN',S.iDCpfc>0.05||S.PdcdcIn>50,false,pd);
+  setFlow('xdis',S.activeDischarge&&S.Vdc>5,false,Math.min(1,S.iDis/2));
+  const dcon=S.dcOn&&S.Ib>0.1&&!S.burst, mi=Math.min(1,S.Ib/25), rv=speed==='slow'&&visualCarrier(0.9,0.5)>=0.5;
+  setFlow('xpri',dcon,rv,mi); setFlow('xsec',dcon,rv,mi); setFlow('xbat',S.Ib>0.1,false,mi);
+  const blade=(id,closed,x1,x2,y)=>{ const e=$('#'+id); if(e) e.setAttribute('d',closed?`M${x1} ${y}L${x2} ${y}`:`M${x1} ${y}L${x2} ${y-16}`); };
+  blade('k1blade',S.relay,146,202,110); blade('kpblade',S.contactor,1046,1086,70); blade('knblade',S.contactor,1046,1086,250);
+  const sws=switchStates(); const on=id=>{ const o=sws.find(x=>x.id===id); return o&&(o.st==='ON'||o.st==='PWM'); };
+  ['Q1','Q2','Q3','Q4','Q5','Q6','Q7','Q8'].forEach(id=>{ const g=$('#ch_'+id); if(g) g.classList.toggle('on',!!on(id)); });
+  const qd=$('#ch_Qd'); if(qd) qd.classList.toggle('on',S.activeDischarge&&S.Vdc>1);
+  ['S1','S2','S3','S4'].forEach(id=>{ const g=$('#ch_'+id); if(g) g.classList.toggle('on',dcon); });
+  const T=(id,v)=>{ const e=document.getElementById(id); if(e&&e.textContent!==v)e.textContent=v; };
+  T('xt_ac',fmt(S.vg,0)+' V, '+fmt(S.iL,1)+' A'); T('xt_pre',pre?'pré-charge : '+fmt(ai,1)+' A via Rpre':(S.relay?'K1 fermé, PFC '+(S.pfcOn?'actif':'inhibé'):'K1 ouvert'));
+  T('xt_dis',S.activeDischarge?'décharge '+fmt(S.iDis,2)+' A'+(S.dis60!==null?', <60 V en '+fmt(S.dis60,2)+' s':''):fmt(S.Vdc,0)+' V');
+  T('xt_dc',S.dcOn?(DC_T[S.dcTop].kind==='fha'?fmt(S.fsw/1e3,1)+' kHz':'φ '+fmt(S.phi,0)+'°')+', I prim. '+fmt(S.Ipri,1)+' A':'MLI coupée');
+  T('xt_bat',fmt(S.Vterm,0)+' V, '+fmt(S.Ib,1)+' A');
+}
+/* ---------------- TENDANCE DE CHARGE (3 voies) ---------------- */
+function drawTrend(){
+  const g=prep($('#trend')); if(!g)return; const {c,w,h}=g; c.clearRect(0,0,w,h);
+  c.font='12px "Barlow Semi Condensed", sans-serif';
+  const lanes=[['SOC',1,0,1,COL.bat,v=>fmt(v*100,1)+' %'],['Vbat',2,250,430,COL.dc,v=>fmt(v,1)+' V'],['Ibat',3,0,35,COL.ac,v=>fmt(v,1)+' A']];
+  const L=58, R=w-8, lh=(h-22)/3;
+  if(TR.length<2){ c.fillStyle=COL.muted; c.fillText('Les courbes apparaissent pendant la charge (Démarrer ou Lancer la démo).',8,20); return; }
+  const t0=TR[0][0], t1=Math.max(TR[TR.length-1][0],t0+1e-6), X=t=>L+(t-t0)/(t1-t0)*(R-L);
+  lanes.forEach(([name,idx,a,b,col,f],k)=>{
+    const y0=k*lh+4, y1=y0+lh-8, Y=v=>y1-(clamp(v,a,b)-a)/(b-a)*(y1-y0);
+    c.strokeStyle=COL.grid; c.lineWidth=1; c.strokeRect(L,y0,R-L,y1-y0);
+    c.fillStyle=COL.muted; c.fillText(name,4,y0+12); c.fillText(k===0?'100 %':String(b),4,y0+26>y1?y1:y0+26); 
+    c.fillStyle=col; c.fillText(f(TR[TR.length-1][idx]),4,y1-2);
+    c.strokeStyle=col; c.lineWidth=2; c.beginPath(); TR.forEach((p,i)=>{ const x=X(p[0]), y=Y(p[idx]); i?c.lineTo(x,y):c.moveTo(x,y); }); c.stroke();
+  });
+  let cvx=null; for(const p of TR){ if(p[4]==='CV'){ cvx=X(p[0]); break; } }
+  if(cvx){ c.strokeStyle=COL.muted; c.setLineDash([4,4]); c.beginPath(); c.moveTo(cvx,4); c.lineTo(cvx,h-18); c.stroke(); c.setLineDash([]); c.fillStyle=COL.muted; c.fillText('CC → CV',cvx+4,h-22); }
+  c.fillStyle=COL.muted; c.fillText(`${fmt(t0*60,0)} min`,L,h-4); const e=`${fmt(t1*60,0)} min (temps batterie ×${P.Kacc})`; const mt=c.measureText?c.measureText(e):null; c.fillText(e,R-((mt&&mt.width)||e.length*6),h-4);
+}
+
+/* ---------------- DOCUMENTATION ---------------- */
+function buildDocs(){
+  const est='<span class="tag est">INITIAL ESTIMATE</span>';
+  const eq=[
+   ['Source AC','v(t) = √2·Vrms·sin(2π·f·t)','V, Hz','Plant : bloc Sine Wave ou source Simscape'],
+   ['Valeur efficace','Xrms = √(1/N·Σx²) sur une période','V, A','Mesure : fenêtre glissante synchronisée PLL'],
+   ['Puissance active','P = 1/N·Σ v·i','W','Mesure'],['Puissance apparente','S = Vrms·Irms','VA','Mesure'],
+   ['Réactif fondamental','Q1 = V1·I1·sin φ1','var','Mesure (DFT h1)'],['Facteur de puissance','PF = P/S = cos φ1 · I1/Irms','—','Mesure'],
+   ['THD','THD = √(Σ_{h=2..25} Ih²)/I1','—','Mesure (DFT par rang)'],
+   ['PLL SOGI','v′̇ = ω(k(v−v′) − qv′), qv̇′ = ω·v′ ; e = sin(θ−θ̂) ; ω̂ = ω0 + Kp·e + Ki∫e','rad/s','Contrôle : k = 1,414, ωn = 2π·20, ζ = 0,707'],
+   ['Boost moyen (bipolaire)','L·diL/dt = vg − m·Vdc − R·iL − Vdc·td·fsw·sgn(iL)','V','Plant PFC (m ∈ [−1, 1])'],
+   ['Rapport cyclique','d_actif = 1 − |m| ≈ 1 − |vg|/Vdc','—','Contrôle → MLI'],
+   ['Bus DC','C·dVdc/dt = m·iL − p_pertes/Vdc − P_DC/DC/Vdc − Vdc/R_décharge','V','Plant bus'],
+   ['Ondulation 100 Hz','ΔVdc(c-c) ≈ P/(ω·C·Vdc)','V','Dimensionnement Cdc'],
+   ['Ondulation iL','ΔiL = vg·(1 − vg/Vdc)/(L·fsw)','A','Dimensionnement L'],
+   ['Résonance LLC','fr = 1/(2π√(Lr·Cr)), Z0 = √(Lr/Cr), Ln = Lm/Lr','Hz, Ω','Paramètres tank'],
+   ['Gain FHA','M = 1/√[(1 + 1/Ln − 1/(Ln·fn²))² + Q²(fn − 1/fn)²], Q = Z0/Rac, Rac = 8n²R/π²','—','Contrôle : inversion f = M⁻¹(M*)'],
+   ['Transformateur','V_sec = V_pri/n, I_pri = I_sec/n','—','Plant DC/DC'],
+   ['DAB','P = V1·V2′·φ(π−|φ|)/(2π²·fs·Lk)','W','Contrôle : φ = [π − √(π² − 4X)]/2'],
+   ['Batterie','Vbat = OCV(SOC) + R0·I + v_RC ; dv_RC/dt = (R1·I − v_RC)/τ1','V','Plant batterie (I > 0 en charge)'],
+   ['SOC','dSOC/dt = I/(3600·Q_Ah)·K_acc','1/s','Plant (temps accéléré)'],
+   ['CC/CV','CC : Iréf = min(Icc, Pset·0,955/Vbat) ; CV : Iréf = Ki∫(Vcv − Vbat)dt','A','Supervision + contrôle'],
+   ['Rendements','ηPFC = P_bus/P_in, ηDC/DC = P_bat/P_DC/DC, ηOBC = P_bat/P_in','—','Mesure'],
+   ['Pertes','P_cond = R·I², P_diode = Vf·|i|, P_sw ∝ |i|, P_noyau = cte','W','Modèle simplifié'],
+   ['Thermique','Cth·dT/dt = P_pertes − (T − T_ref)/Rth','°C','Plant (temps accéléré)']];
+  const par=[['Vrms','Tension réseau',P.Vrms,'V'],['fgrid','Fréquence',P.fgrid,'Hz'],['Pnom','Puissance nominale',P.Pnom,'W'],['VdcRef','Consigne bus',P.VdcRef,'V'],['L','Inductance boost',P.L*1e6,'µH'],['C','Capacité bus',P.C*1e3,'mF'],['Rpre','Résistance de pré-charge',P.Rpre,'Ω'],['fswPFC','Fréquence PFC',P.fswPFC/1e3,'kHz'],['tdead','Temps mort',P.tdead*1e9,'ns'],
+    ['fr','Résonance LLC',P.fr/1e3,'kHz'],['Z0','Impédance caractéristique',P.Z0,'Ω'],['Ln','Lm/Lr',P.Ln,'—'],['n','Rapport Np/Ns (LLC, CLLC, DAB)',P.n,'—'],['nPS','Rapport PSFB',P.nPS,'—'],['Lk','Inductance DAB',P.Lk*1e6,'µH'],['Lo','Dynamique de sortie équivalente',P.Lo*1e6,'µH'],['Rs','Résistance série sortie',P.Rs,'Ω'],
+    ['Ns','Cellules en série',P.Ns,'—'],['Qah','Capacité',P.Qah,'Ah'],['R0','Résistance interne',P.R0,'Ω'],['R1','Polarisation',P.R1,'Ω'],['tau1','Constante R1C1',P.tau1,'s'],['Vcv','Tension CV',P.Vcv,'V'],['IccSet','Courant CC max',P.IccSet,'A'],['Iend','Courant de fin',P.Iend,'A'],['Rth','Résistance thermique plaque froide',P.Rth,'K/W'],['Cth','Capacité thermique',P.Cth,'J/K'],['dt','Pas de simulation',P.dt*1e6,'µs']];
+  $('#p-doc').innerHTML=`
+  <div class="grid2">
+  <div class="card"><h4>Architecture et niveau de modèle</h4>
+  <p>Réseau 230 V → filtre CEM → PFC → bus DC → DC/DC isolé → redresseur → batterie HV, avec charge CC/CV. Cette page implémente le <b>niveau 1 : modèle moyen</b>. Les grandeurs lentes (SOC, polarisation, température, énergie) sont intégrées avec un facteur d\u2019accélération K = ${P.Kacc} pour qu\u2019une charge tienne en quelques secondes ; les formes d\u2019onde réseau restent en temps réel.</p>
+  <p><b>Pas de calcul</b> : ${fmt(P.dt*1e6,0)} µs (Euler explicite). Il est 10× plus petit que la constante de temps la plus rapide du modèle moyen (boucle de courant à 5 kHz, soit ≈ 32 µs), et 1000 échantillons par période réseau suffisent pour la DFT jusqu\u2019au rang 25. Un modèle commuté (niveau 2) demanderait ≤ 0,2 µs pour 50–200 kHz, et un modèle semi-conducteur (niveau 3) ≤ 10 ns : à réaliser dans Simscape, PLECS ou PSIM.</p>
+  <p><b>Ce que le modèle ne montre pas</b> : ondulation HF réelle (reconstruite analytiquement), CEM, recouvrement des diodes, pic de courant du totem-pole au passage par zéro, pertes calculées depuis les datasheets. Le THD est donc sous-estimé. Aucune valeur n\u2019est expérimentale ; une simulation ne vaut pas certification.</p></div>
+  <div class="card"><h4>Réglage des correcteurs (valeurs calculées)</h4><table class="t">
+  <tr><th>Boucle</th><th>Méthode</th><th>Valeurs</th></tr>
+  <tr><td>Courant PFC</td><td>Plant 1/(L·s). Bande passante ωc = 2π·5 kHz (fsw/10). Kp = L·ωc, zéro une décade sous ωc.</td><td class="n">Kp = ${fmt(DV.Kpi,2)} Ω<br>Ki = ${fmt(DV.Kii,0)} Ω/s</td></tr>
+  <tr><td>Tension bus</td><td>Plant dVdc/dÎ = Vpk/(2·C·Vdc) = ${fmt(DV.Gv,0)} s⁻¹. Bande passante 10 Hz (≪ 100 Hz), Vdc filtré par moyenne glissante 10 ms qui annule l\u2019ondulation 100 Hz. Anticipation Î_ff = 2·P_DC/DC/Vpk.</td><td class="n">Kp = ${fmt(DV.Kpv,3)} A/V<br>Ki = ${fmt(DV.Kiv,2)} A/(V·s)</td></tr>
+  <tr><td>PLL SOGI</td><td>ωn = 2π·20 Hz, ζ = 0,707 sur l\u2019erreur normalisée</td><td class="n">Kp = ${fmt(DV.KpP,1)}<br>Ki = ${fmt(DV.KiP,0)}</td></tr>
+  <tr><td>Courant DC/DC</td><td>Anticipation Vs* = Vbat + Rs·Iréf, correction PI. Boucle du 1er ordre de pulsation (Rs+Kp)/Lo.</td><td class="n">Kp = ${DV.Kpo} V/A, Ki = ${DV.Kio}<br>ωc ≈ ${fmt((P.Rs+DV.Kpo)/P.Lo,0)} rad/s</td></tr>
+  <tr><td>CV</td><td>Intégrateur sur (Vcv − Vbat). Pulsation ≈ Ki·R0, sous la boucle de courant.</td><td class="n">Ki = ${DV.Kicv} A/(V·s)</td></tr>
+  <tr><td>Anti-windup</td><td colspan="2">Intégration conditionnelle quand la sortie sature (Î, m, M*, φ). Limiteur de courant Î ≤ 1,2·Î_nom = ${fmt(DV.Imax,1)} A.</td></tr></table></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h4>Équations (OBC_EQUATIONS)</h4><div class="hscroll"><table class="t"><tr><th>Bloc</th><th>Équation</th><th>Unités</th><th>Usage / portage Simulink</th></tr>${eq.map(e=>`<tr><td>${e[0]}</td><td>${e[1]}</td><td>${e[2]}</td><td>${e[3]}</td></tr>`).join('')}</table></div></div>
+  <div class="grid2" style="margin-top:14px">
+  <div class="card"><h4>Paramètres (OBC_parameters)</h4><div class="hscroll"><table class="t"><tr><th>Nom</th><th>Description</th><th>Valeur</th><th></th></tr>${par.map(p=>`<tr><td class="n">${p[0]}</td><td>${p[1]}</td><td class="n">${fmt(p[2],p[2]<1?3:(p[2]<10?2:0))} ${p[3]}</td><td>${ESTIMATES.includes(p[0])?est:''}</td></tr>`).join('')}
+  <tr><td class="n">Lr, Cr, Lm</td><td>Dérivés de fr, Z0, Ln</td><td class="n">${fmt(DV.Lr*1e6,2)} µH, ${fmt(DV.Cr*1e9,0)} nF, ${fmt(DV.Lm*1e6,1)} µH</td><td><span class="tag th">CALCULÉ</span></td></tr></table></div>
+  <p class="note">Les valeurs marquées INITIAL ESTIMATE sont des points de départ raisonnables faute de données constructeur (magnétiques, pack, refroidissement). À remplacer par les valeurs du projet.</p></div>
+  <div class="card"><h4>Portabilité</h4><table class="t"><tr><th>Couche</th><th>Contenu</th><th>Fonctions de ce fichier</th></tr>
+   <tr><td>PLANT</td><td>Réseau, PFC moyen, bus DC, DC/DC moyen, batterie 1RC, thermique</td><td class="n">step() sections PLANT</td></tr>
+   <tr><td>CONTROL</td><td>PLL SOGI, PI tension/courant, inversion FHA, φ DAB, CC/CV</td><td class="n">step() sections CONTRÔLE, chargeRef()</td></tr>
+   <tr><td>MEASUREMENT</td><td>Filtre 10 ms, RMS, P, Q, S, PF, DFT, rendements</td><td class="n">measure()</td></tr>
+   <tr><td>SUPERVISORY</td><td>Machine d\u2019états, protections, verrouillage des défauts</td><td class="n">supervise(), protect(), trip()</td></tr></table>
+   <p class="note">Aucune couche ne dépend d\u2019un bloc propriétaire : chaque équation se transpose en blocs Simulink de base, en Modelica ou en Python.</p>
+   <h4 style="margin-top:12px">Configurations</h4><table class="t"><tr><th>Config.</th><th>Réseau</th><th>Bus / batterie</th><th>Statut</th></tr>
+   <tr><td>A</td><td>7,4 kW, 230 Vac 1~</td><td>400 V / 300–420 V</td><td class="pass">simulée</td></tr>
+   <tr><td>B</td><td>11 kW, 400 Vac 3~</td><td>800 V / 500–800 V, DAB ou CLLC</td><td>préparée, non simulée</td></tr>
+   <tr><td>C</td><td>22 kW, 400 Vac 3~</td><td>800 V / 500–800 V</td><td>préparée, non simulée</td></tr></table>
+   <p class="note">POWER_DIRECTION = +1 (réseau → batterie). L\u2019interface −1 (V2G) est prévue pour Totem-pole + DAB/CLLC, désactivée dans cette version.</p></div></div>`;
+}
+
+/* ---------------- RÉGLAGES ---------------- */
+function field(html){ return `<div class="field">${html}</div>`; }
+function range(id,label,min,max,st,val,unit,fmtD){ return field(`<label for="${id}">${label} <b id="${id}V">${fmt(val,fmtD||0)} ${unit}</b></label><input type="range" id="${id}" min="${min}" max="${max}" step="${st}" value="${val}">`); }
+function buildSettings(){
+  let h='';
+  h+=`<div class="fset">Architecture</div>`;
+  h+=field(`<label for="sPfc">Topologie PFC</label><select id="sPfc">${Object.entries(PFC_T).map(([k,v])=>`<option value="${k}" ${v.ok?'':'disabled'}>${v.name}${v.ok?'':' (triphasé)'}</option>`).join('')}</select><div class="note">Vienna et AFE exigent un réseau triphasé : bloqués en configuration A.</div>`);
+  h+=field(`<label for="sDc">Topologie DC/DC</label><select id="sDc">${Object.entries(DC_T).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('')}</select><div class="warnmsg" id="topoMsg"></div>`);
+  h+=field(`<label for="sCfg">Configuration</label><select id="sCfg"><option>A : 7,4 kW, 230 Vac, 400 V</option><option disabled>B : 11 kW, 400 Vac 3~, 800 V (préparée)</option><option disabled>C : 22 kW, 400 Vac 3~, 800 V (préparée)</option></select>`);
+  h+=field(`<label for="sLvl">Niveau de simulation</label><select id="sLvl"><option>1 : modèle moyen</option><option disabled>2 : commuté (pas ≤ 0,2 µs)</option><option disabled>3 : semi-conducteurs détaillés</option></select>`);
+  h+=field(`<label for="sDir">Sens de puissance</label><select id="sDir"><option>+1 : G2V réseau → batterie</option><option disabled>−1 : V2G batterie → réseau (préparé)</option></select>`);
+  h+=`<div class="fset">Réseau et puissance</div>`;
+  h+=range('sPset','Puissance commandée',1000,7400,100,P.Pset,'W')+range('sIev','Courant autorisé par la borne (CP)',6,32,1,P.Ievse,'A')+range('sVrms','Tension réseau',200,250,1,P.Vrms,'V')+range('sFg','Fréquence réseau',49,51,0.1,P.fgrid,'Hz',1)+range('sVdc','Consigne bus (fixe)',380,420,1,P.VdcRef,'V');
+  h+=field(`<label class="check"><input type="checkbox" id="sAdapt" ${P.adaptiveVdc?'checked':''}> Bus DC adaptatif (Vdc = n·Vbat, 360–420 V) pour LLC, CLLC et DAB</label>`);
+  h+=`<div class="fset">Batterie et charge</div>`;
+  h+=range('sSoc','SOC initial (au prochain Réinitialiser)',0,95,1,P.soc0*100,'%')+range('sQ','Capacité',10,100,1,P.Qah,'Ah')+range('sIcc','Courant CC max',5,32,1,P.IccSet,'A')+range('sVcv','Tension CV',400,420,1,P.Vcv,'V');
+  h+=field(`<label for="sK">Accélération du temps batterie</label><select id="sK">${[1,100,500,1000,2000,5000].map(k=>`<option value="${k}" ${k===P.Kacc?'selected':''}>×${k}${k===1?' (temps réel)':''}</option>`).join('')}</select>`);
+  h+=`<div class="fset">Étage de puissance</div>`;
+  h+=range('sL','Inductance boost',150,600,10,P.L*1e6,'µH')+range('sFsw','Fréquence PFC (ondulation, pertes)',30,100,5,P.fswPFC/1e3,'kHz');
+  h+=`<div class="fset">Injection de défauts</div>`;
+  h+=field(`<label for="sInj">Défaut à injecter</label><select id="sInj"><option value="bat_cool">Perte du refroidissement batterie (déclassement BMS, défaut à 55 °C)</option><option value="vdc_sensor">Dérive capteur Vdc −15 % (surtension bus)</option><option value="grid_freq">Saut de fréquence réseau 50 → 56 Hz</option><option value="fan">Perte du refroidissement</option><option value="grid_loss">Coupure réseau</option><option value="ibat_cmd">Consigne de courant erronée 45 A</option><option value="contactor_open">Ouverture intempestive du contacteur</option></select>`);
+  h+=field(`<label>&nbsp;</label><div style="display:flex;gap:8px"><button class="btn stop" id="bInj">Injecter</button><button class="btn" id="bClrInj">Retirer les injections</button></div><div class="note" id="injNote"></div>`);
+  $('#setGrid').innerHTML=h;
+  $('#sPfc').value=S.pfcTop; $('#sDc').value=S.dcTop;
+  const canChange=()=>['OFF','STOPPED','DONE','FAULT'].includes(S.st);
+  $('#sPfc').onchange=e=>{ if(!canChange()){ e.target.value=S.pfcTop; setT('#topoMsg','Arrêtez la charge avant de changer de topologie.'); return; } S.pfcTop=e.target.value; setT('#topoMsg',''); redrawSchematics(); buildDocs(); };
+  $('#sDc').onchange=e=>{ if(!canChange()){ e.target.value=S.dcTop; setT('#topoMsg','Arrêtez la charge avant de changer de topologie.'); return; } S.dcTop=e.target.value; setT('#topoMsg',''); redrawSchematics(); buildDocs(); };
+  const bind=(id,fn,unit,d)=>{ const el=$('#'+id); el.oninput=()=>{ const v=+el.value; fn(v); setT('#'+id+'V',fmt(v,d||0)+' '+unit); derive(); }; };
+  bind('sPset',v=>P.Pset=v,'W'); bind('sIev',v=>P.Ievse=v,'A'); bind('sVrms',v=>P.Vrms=v,'V'); bind('sFg',v=>P.fgrid=v,'Hz',1); bind('sVdc',v=>{P.VdcRef=v; if(!P.adaptiveVdc||DC_T[S.dcTop].kind==='psfb')S.VdcRefAct=v;},'V');
+  bind('sSoc',v=>P.soc0=v/100,'%'); bind('sQ',v=>P.Qah=v,'Ah'); bind('sIcc',v=>P.IccSet=v,'A'); bind('sVcv',v=>P.Vcv=v,'V');
+  bind('sL',v=>P.L=v*1e-6,'µH'); bind('sFsw',v=>P.fswPFC=v*1e3,'kHz');
+  $('#sAdapt').onchange=e=>{ P.adaptiveVdc=e.target.checked; };
+  $('#sK').onchange=e=>{ P.Kacc=+e.target.value; };
+  $('#bInj').onclick=()=>{ const k=$('#sInj').value; S.inj[k]=true; setT('#injNote','Injection active : '+$('#sInj').selectedOptions[0].textContent+'.'); };
+  $('#bClrInj').onclick=()=>{ S.inj={}; setT('#injNote','Aucune injection. Un défaut déjà verrouillé reste actif jusqu\u2019à Réinitialiser.'); };
+}
+
+/* ---------------- ÉVÉNEMENTS ---------------- */
+function doReset(){ cmdReset(); TR.length=0; trEvery=100; BUF && Object.values(BUF).forEach(b=>b.fill(0)); frozen=null; S.inj={}; setT('#injNote',''); redrawSchematics(); }
+$('#bStart').onclick=()=>{ cmdStart(); paused=false; };
+$('#bStop').onclick=()=>cmdStop();
+$('#bPause').onclick=()=>{ paused=!paused; };
+$('#bStep').onclick=()=>{ paused=true; const n=Math.round(1/(P.fgrid*P.dt)); for(let i=0;i<n;i++){ step(); record(); recordTrend(); } renderAll(true); };
+$('#bReset').onclick=doReset;
+$('#bDemo').onclick=()=>{ P.soc0=0.2; P.Kacc=2000; $('#sSoc').value=20; setT('#sSocV','20 %'); $('#sK').value='2000'; doReset(); cmdStart(); paused=false; setSpeed('normal'); };
+function setSpeed(sp){ speed=sp; $$('.speed button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sp===sp?'true':'false')); if(sp==='slow') $('#tdiv').value='0.005'; }
+$$('.speed button').forEach(b=>b.onclick=()=>setSpeed(b.dataset.sp));
+$$('.tabs button').forEach(b=>b.onclick=()=>{ activeTab=b.dataset.tab; $$('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b?'true':'false')); $$('.panel').forEach(p=>p.classList.toggle('show',p.id==='p-'+activeTab)); if(activeTab==='doc')buildDocs(); renderAll(true); });
+$('#tFlow').onclick=e=>{ showFlow=!showFlow; e.target.setAttribute('aria-pressed',showFlow); FLS={}; };
+$('#tCtl').onclick=e=>{ showCtl=!showCtl; e.target.setAttribute('aria-pressed',showCtl); };
+['#oFreeze','#oFFT','#oRip'].forEach(id=>$(id).onclick=e=>{ const on=e.target.getAttribute('aria-pressed')!=='true'; e.target.setAttribute('aria-pressed',on);
+  if(id==='#oFreeze'){ frozen= on?{buf:Object.fromEntries(Object.entries(BUF).map(([k,v])=>[k,v.slice()])),idx:bIdx}:null; } });
+$('#scope').addEventListener('click',e=>{ const r=e.target.getBoundingClientRect(); const x=(e.clientX-r.left)/r.width; cursorX = (cursorX!==null&&Math.abs(cursorX-x)<0.02)?null:x; });
+[['#ch1','vg'],['#ch2','iL'],['#ch3','Vdc']].forEach(([id,def])=>{ $(id).innerHTML=`<option value="none">—</option>`+CH.filter(c=>c[0]!=='rip').map(c=>`<option value="${c[0]}" ${c[0]===def?'selected':''}>${c[1]}</option>`).join(''); });
+$('#bSnap').onclick=()=>{ if(!['CC','CV'].includes(S.st)){ setT('#testSum',''); alertNote('Lancez la charge et attendez le mode CC pour enregistrer un point.'); return; } cmpRows.push(cmpRow(S,'point manuel, SOC '+fmt(S.soc*100,0)+' %')); renderCmp(); };
+function alertNote(t){ const r=$('#cmpT'); r.insertAdjacentHTML('afterbegin',`<tr><td colspan="18" class="warnmsg">${t}</td></tr>`); }
+$('#bSweep').onclick=()=>{ const combos=[['diode','llc'],['inter','llc'],['bridgeless','llc'],['totem','llc'],['totem','cllc'],['totem','dab'],['totem','psfb']]; let i=0; $('#bSweep').disabled=true;
+  const nx=()=>{ if(i>=combos.length){ $('#bSweep').disabled=false; return; } const [a,b]=combos[i++]; setTimeout(()=>{ const r=headless(a,b,1.9,{Kacc:200,soc0:0.4}); cmpRows.push(cmpRow(r,'balayage, SOC 40 %'+(r.st!=='CC'?' ('+r.st+')':''))); renderCmp(); nx(); },15); }; nx(); };
+$('#bClr').onclick=()=>{ cmpRows.length=0; renderCmp(); };
+$('#bTests').onclick=runTests;
+let theme=0; $('#themeBtn').onclick=()=>{ theme=(theme+1)%3; const r=document.documentElement; if(theme===0)r.removeAttribute('data-theme'); else r.setAttribute('data-theme',theme===1?'light':'dark'); setTimeout(()=>{readCols(); renderAll(true);},30); };
+window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').addEventListener&&window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(readCols,30));
+
+/* ---------------- BOUCLE PRINCIPALE ---------------- */
+let frameN=0;
+function renderAll(force){
+  frameN++;
+  if(force||frameN%5===0) updateDash();
+  if(activeTab==='sys'){ updateSys(); if(force||frameN%12===0){ setH('#explainSys',explain()); drawTrend(); } }
+  if(activeTab==='sch'){ updateFlows(); updateChain(); updateSwitches(); if(force||frameN%3===0) drawPWM(); if(force||frameN%12===0){ setH('#explainSch',explain()); if(selComp) renderInfo($('#compInfo'),selComp); } }
+  if(activeTab==='pcb'&&(force||frameN%10===0)) updatePcb();
+  if(activeTab==='osc'){ drawScope(); if(force||frameN%6===0) updateTrace(); }
+  if(activeTab==='ana'&&(force||frameN%20===0)) updateAna();
+  if(activeTab==='veh'){ updateVeh(force||frameN%6===0); }
+  if(activeTab==='sch'&&(force||frameN%8===0)) updateCtl();
+}
+function frame(){
+  if(!paused){ const n=STEPS[speed]; for(let i=0;i<n;i++){ step(); record(); recordTrend(); } }
+  renderAll(false);
+  requestAnimationFrame(frame);
+}
+buildSettings(); drawSys(); drawVeh(); drawCtl(); redrawSchematics(); renderCmp(); buildDocs();
+setH('#testT','<tr><td class="note">Appuyez sur « Lancer les 14 tests ». Durée : quelques secondes.</td></tr>');
+renderAll(true);
+requestAnimationFrame(frame);
+
+</script>
+</body>
+</html>

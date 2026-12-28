@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DC-Link Capacitor Estimator · Saad Mahfoudi</title>
+<meta name="description" content="Software that computes DC-bus ripple harmonic by harmonic and sizes the DC-link capacitor at end of life.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<style>
+.board3d{position:relative;height:clamp(320px,52vw,600px);cursor:grab;background:radial-gradient(ellipse at 50% 45%,var(--line) 0,var(--sunk) 70%)}
+.board3d:active{cursor:grabbing}
+.board3d canvas,.board3d>img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain}
+.board3d.live>img{display:none}
+.parttip{position:absolute;pointer-events:none;opacity:0;background:var(--ink);color:var(--bg);font:500 12.5px/1.5 var(--f-mono);padding:5px 8px;border-radius:5px;white-space:nowrap;z-index:3}
+.parttip.on{opacity:1}
+.blk3d{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.blk3d button{font:600 12.5px var(--f-mono);min-height:40px;padding:0 12px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer}
+.blk3d button:hover{border-color:var(--hv)}
+.blk3d button[aria-pressed="true"]{background:var(--hv-soft);border-color:var(--hv);color:var(--hv)}
+.verdicts tbody th{width:34%}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../index.html"><i>SM</i><span>Saad Mahfoudi</span></a>
+  <nav class="nav" aria-label="Sections"><a href="#live">Live lab</a><a href="#network">Network</a><a href="#verify">Verification</a><a href="hv-validation.html">HV lab</a></nav>
+  <div class="tools"><button class="iconbtn" type="button" data-fr-toggle aria-pressed="true" title="Show French translation on hover">FR</button><button class="iconbtn" type="button" data-theme-toggle>☀ Light</button></div>
+</div></header>
+
+<main>
+<div class="wrap p-hero">
+  <a class="crumb" href="../index.html#projects">← all work</a>
+  <p class="eyebrow" style="margin-top:22px">Product · personal · v1.0 in progress</p>
+  <h1 style="margin-top:12px;font-size:clamp(2rem,4.6vw,3.3rem)" data-fr="Estimateur de condensateur DC-link">DC-Link Capacitor Estimator</h1>
+  <p class="lead" style="margin-top:14px" data-fr="Chaque onduleur met une ondulation de découpage sur le bus HT. L&#x27;outil la calcule dans tout le réseau, la compare à la limite et dit si le condensateur tient encore en fin de vie.">Every inverter puts switching ripple on the high-voltage bus. The tool computes it through the whole network, compares it with the limit and says whether the capacitor still does its job at end of life.</p>
+  <dl class="spec"><div><dt>Modulation</dt><dd>7 strategies, with overmodulation</dd></div><div><dt>Limits</dt><dd>Per line, per band, waveform</dd></div><div><dt>Ageing</dt><dd>8 checks, new to worn</dd></div><div><dt>Import</dt><dd>LTspice · SPICE · Excel</dd></div></dl>
+</div>
+
+<section id="live" style="border-top:1px solid var(--line)"><div class="wrap stack">
+  <div class="sec-head" style="margin-bottom:8px"><p class="eyebrow">01 · Live lab</p><h2 data-fr="Changer la modulation, voir chaque signal">Change the modulation, watch every signal</h2>
+  <p class="lead" data-fr="Modulation, commutation, tensions, courants et spectre.">Modulation, switching, pole, phase and line voltages, currents and spectrum.</p></div>
+<div class="gallery big"><button type="button" data-zoom="../assets/img/work/dc-live-crop.webp" data-cap="Live lab · modulation and voltages"><img src="../assets/img/work/dc-live-crop.webp" alt="Live lab · modulation and voltages" loading="lazy"><span>Live lab · modulation and voltages</span></button><button type="button" data-zoom="../assets/img/work/dc-fft.webp" data-cap="Spectrum · X marks each line above the limit"><img src="../assets/img/work/dc-fft.webp" alt="Spectrum · X marks each line above the limit" loading="lazy"><span>Spectrum · X marks each line above the limit</span></button></div>
+</div></section>
+<section id="network" style="border-top:1px solid var(--line)"><div class="wrap stack">
+  <div class="sec-head" style="margin-bottom:8px"><p class="eyebrow">02 · Network</p><h2 data-fr="Trouver la branche en défaut">Find the branch that fails</h2>
+  <p class="lead" data-fr="Batterie, faisceau, charges et onduleurs sont résolus ensemble. Les valeurs affichées sont celles d&#x27;un réseau d&#x27;exemple.">Battery, harness, loads and inverters are solved together. The values shown belong to an example network.</p></div>
+<div class="gallery big"><button type="button" data-zoom="../assets/img/work/dc-overview.webp" data-cap="Overview · failing nodes in red"><img src="../assets/img/work/dc-overview.webp" alt="Overview · failing nodes in red" loading="lazy"><span>Overview · failing nodes in red</span></button><button type="button" data-zoom="../assets/img/work/dc-impedance-crop.webp" data-cap="Bus impedance and resonance peaks"><img src="../assets/img/work/dc-impedance-crop.webp" alt="Bus impedance and resonance peaks" loading="lazy"><span>Bus impedance and resonance peaks</span></button></div>
+</div></section>
+<section id="verify" style="border-top:1px solid var(--line)"><div class="wrap stack">
+  <div class="sec-head" style="margin-bottom:8px"><p class="eyebrow">03 · Verification</p><h2 data-fr="Chaque résultat calculé une deuxième fois">Every result computed a second way</h2>
+  <p class="lead" data-fr="Temporel contre fréquentiel, résonance analytique contre solveur, exports relus. Sur le réseau d&#x27;exemple, 9 vérifications sur 9 concordent.">Time domain against frequency domain, analytic resonance against the solver, exports read back. On the example network, 9 of 9 checks agree.</p></div>
+<div class="gallery big"><button type="button" data-zoom="../assets/img/work/dc-validation.webp" data-cap="Verification screen · 9 / 9"><img src="../assets/img/work/dc-validation.webp" alt="Verification screen · 9 / 9" loading="lazy"><span>Verification screen · 9 / 9</span></button></div>
+</div></section>
+</main>
+
+<footer><div class="wrap"><a class="crumb" href="../index.html">← Saad Mahfoudi</a><span class="mono" data-fr="PoC interne : valeurs illustratives, pas de données client">Personal project · design data from the project files</span></div></footer>
+
+<script src="../assets/js/site.js"></script>
+
+</body>
+</html>

@@ -38,7 +38,7 @@ section.rds{border-top:1px solid var(--line)}
     <p class="lead" style="margin-top:10px">A sizing engine for the DC-link capacitor of a two-level three-phase inverter, built as a product: Python web app plus a MATLAB app.</p>
     <ul><li>SPWM, SVPWM, overmodulation and six-step; optional dead time</li><li>Operating points typed in or imported from Excel / CSV</li><li>Bus network built from tables: battery, harness, auxiliary loads, one or two motors, generator for hybrids</li><li>Spec as a limit curve over frequency, green / red verdict per harmonic</li><li>Capacitor library across manufacturers; PDF and Excel reports</li><li>Live mode: run a simulation, switch modulation, watch signals and FFT</li><li>Estimation logic grounded in textbook power electronics and checked by an independent review</li></ul></div>
   <div class="bench"><div class="bench-h"><b>Engine flow</b><span>v0.6 → v1.0</span></div><div class="bench-b scroll-x"><svg class="chart rdflow" data-flow="Operating points|Excel / manual;Modulation|SPWM · SVPWM · 6-step;Ripple current|per harmonic;Bus network|L · R · C · ESR;V_bus spectrum|vs limit curve;C selection|library · PASS/FAIL" viewBox="0 0 640 260" style="min-width:520px"></svg></div>
-    <div class="bench-f"><a href="hv-validation.html#cap">See the sizing method in the HV lab →</a></div></div>
+    <div class="bench-f"><a href="dc-link.html">See the tool, with screenshots →</a> · <a href="hv-validation.html#cap">Sizing method in the HV lab →</a></div></div>
 </div></section>
 
 <section class="rds" id="sscc"><div class="wrap rd">
@@ -79,7 +79,7 @@ section.rds{border-top:1px solid var(--line)}
 <section class="rds" id="obc"><div class="wrap rd">
   <div><p class="eyebrow">07 · Power electronics · personal</p><h2 data-fr="Labo numérique OBC">EV on-board charger digital lab <span class="stat wip">IN PROGRESS</span></h2>
     <p class="lead" style="margin-top:10px">A 7.4 kW single-phase on-board charger: totem-pole PFC followed by a full-bridge LLC, charging a 250–420 V battery in CC / CV.</p>
-    <ul><li>Topology comparison: boost, interleaved, bridgeless, Vienna, AFE / LLC, CLLC, DAB, PSFB</li><li>Visual demonstrator: animated schematics, scope, faults, automatic tests</li><li>Target: Simulink / Simscape model</li></ul></div>
+    <ul><li>Topology comparison: boost, interleaved, bridgeless, Vienna, AFE / LLC, CLLC, DAB, PSFB</li><li>Visual demonstrator: animated schematics, scope, faults, automatic tests</li><li>Target: Simulink / Simscape model</li></ul><p style="margin-top:12px"><a href="obc-lab.html">Open the interactive charger lab →</a></p></div>
   <div class="bench"><div class="bench-h"><b>Power stage</b></div><div class="bench-b scroll-x"><svg class="chart rdflow" data-flow="Grid|230 Vac;Totem-pole PFC|PF ≈ 1;DC link|~400 V;Full-bridge LLC|isolation;Battery|250–420 V;CC / CV|charge control" viewBox="0 0 640 260" style="min-width:520px"></svg></div></div>
 </div></section>
 </main>

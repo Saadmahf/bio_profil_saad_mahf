@@ -3,7 +3,12 @@
   "private": true,
   "description": "Static portfolio. Only the inspector has a build step (bundles src/inspector into one file).",
   "scripts": {
-    "build:inspector": "esbuild src/inspector/main.js --bundle --minify --format=iife --target=es2019 --outfile=assets/js/inspector.bundle.js --legal-comments=eof"
+    "build:inspector": "esbuild src/inspector/main.js --bundle --minify --format=iife --target=es2019 --outfile=assets/js/inspector.bundle.js --legal-comments=eof",
+    "build:board": "esbuild src/board/main.js --bundle --minify --format=iife --outfile=assets/js/board.js"
   },
-  "devDependencies": { "esbuild": "^0.24.0", "three": "0.149.0" }
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "three": "0.149.0",
+    "three-board": "npm:three@0.188.0"
+  }
 }

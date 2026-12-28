@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cell Tester Board · Saad Mahfoudi</title>
+<meta name="description" content="RP2040 lithium cell tester: 20 A charge and discharge, four-wire measurement, hardware protection. Interactive KiCad 3D model.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<style>
+.board3d{position:relative;height:clamp(320px,52vw,600px);cursor:grab;background:radial-gradient(ellipse at 50% 45%,var(--line) 0,var(--sunk) 70%)}
+.board3d:active{cursor:grabbing}
+.board3d canvas,.board3d>img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain}
+.board3d.live>img{display:none}
+.parttip{position:absolute;pointer-events:none;opacity:0;background:var(--ink);color:var(--bg);font:500 12.5px/1.5 var(--f-mono);padding:5px 8px;border-radius:5px;white-space:nowrap;z-index:3}
+.parttip.on{opacity:1}
+.blk3d{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.blk3d button{font:600 12.5px var(--f-mono);min-height:40px;padding:0 12px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer}
+.blk3d button:hover{border-color:var(--hv)}
+.blk3d button[aria-pressed="true"]{background:var(--hv-soft);border-color:var(--hv);color:var(--hv)}
+.verdicts tbody th{width:34%}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../index.html"><i>SM</i><span>Saad Mahfoudi</span></a>
+  <nav class="nav" aria-label="Sections"><a href="#board">3D board</a><a href="#how">How it works</a><a href="#revs">Revisions</a><a href="#checks">Checks</a><a href="module-tester.html">Module tester</a></nav>
+  <div class="tools"><button class="iconbtn" type="button" data-fr-toggle aria-pressed="true" title="Show French translation on hover">FR</button><button class="iconbtn" type="button" data-theme-toggle>☀ Light</button></div>
+</div></header>
+
+<main>
+<div class="wrap p-hero">
+  <a class="crumb" href="../index.html#projects">← all work</a>
+  <p class="eyebrow" style="margin-top:22px">Electronics · KiCad · December 2026</p>
+  <h1 style="margin-top:12px;font-size:clamp(2rem,4.6vw,3.3rem)" data-fr="Testeur de cellule lithium : 20 A, mesure quatre fils">Lithium cell tester: 20 A, four-wire measurement</h1>
+  <p class="lead" style="margin-top:14px" data-fr="Une carte conçue pour charger et décharger une cellule lithium, la mesurer, la protéger par le matériel et préparer les données SOC et SOH. Pas encore fabriquée.">A board designed to charge and discharge one lithium cell, measure it, protect it in hardware and prepare the data for SOC and SOH. Designed and checked in KiCad, not manufactured yet.</p>
+  <dl class="spec"><div><dt>Cell</dt><dd>One lithium cell, NMC 50 Ah reference</dd></div><div><dt>Current</dt><dd>Up to 20 A, both ways</dd></div><div><dt>Measurement</dt><dd>Voltage, current, temperature</dd></div><div><dt>Controller</dt><dd>Raspberry Pi Pico W</dd></div><div><dt>Board</dt><dd>112 × 100 mm · 4 layers</dd></div><div><dt>Supply</dt><dd>12 V bus</dd></div><div><dt>Revision</dt><dd>0.4</dd></div><div><dt>Status</dt><dd>Designed, not built</dd></div></dl>
+</div>
+
+<section id="board" style="border-top:1px solid var(--line)"><div class="wrap stack">
+  <div class="sec-head" style="margin-bottom:8px"><p class="eyebrow">01 · Interactive 3D</p><h2 data-fr="La carte, bloc par bloc">The board, block by block</h2>
+  <p class="lead" data-fr="Puissance à gauche, mesure au centre, contrôleur à droite.">Power on the left, measurement in the middle, controller on the right.</p></div>
+  <div class="bench" data-board-scope><div class="bench-h"><b>Cell tester rev0.4</b><span>KiCad 3D export · drag to rotate · layout not shown</span></div>
+    <div class="board3d" data-board="cell-tester" data-label="Cell tester rev0.4"><img src="../assets/img/work/cell-tester-poster.webp" alt="Cell tester rev0.4"></div>
+    <div class="bench-f"><div class="blk3d" role="group" aria-label="Board blocks"><button type="button" data-hl="cell" aria-pressed="false" title="Chemin de puissance">Cell path</button><button type="button" data-hl="measure" aria-pressed="false" title="Mesure">Measurement</button><button type="button" data-hl="protect" aria-pressed="false" title="Protection matérielle">Hardware protection</button><button type="button" data-hl="control" aria-pressed="false" title="Consigne de courant">Current set-point</button><button type="button" data-hl="brake" aria-pressed="false" title="Frein">Brake</button><button type="button" data-hl="hmi" aria-pressed="false" title="Boutons, écran, SD">Buttons, display, SD</button></div><div class="infopanel" id="blkinfo" aria-live="polite"><span data-for="">Click a block to isolate it on the board. Power plugs and fuse holders have no KiCad 3D model, so their places stay empty.</span><span data-for="cell" data-fr="Fusible, deux MOSFET tête-bêche et un shunt pour 20 A au maximum. Grilles coupées, le courant est bloqué dans les deux sens." hidden><b>Cell path</b> · Fuse, two back-to-back MOSFETs and a shunt carry up to 20 A. With the gates off, current is blocked in both directions.</span><span data-for="measure" data-fr="Des fils de mesure séparés amènent la vraie tension de la cellule à un convertisseur 24 bits. Une deuxième puce mesure courant, charge et énergie." hidden><b>Measurement</b> · Separate sense wires bring the true cell voltage to a 24-bit converter. A second chip measures current, charge and energy.</span><span data-for="protect" data-fr="Des comparateurs surveillent tension, courant et température et déclenchent un verrou. Le chien de garde et l’arrêt d’urgence suivent le même chemin." hidden><b>Hardware protection</b> · Comparators watch voltage, current and temperature and set a latch. The watchdog and the emergency stop use the same path.</span><span data-for="control" data-fr="Un convertisseur 16 bits et ses tampons règlent le courant des modules externes de charge et de décharge." hidden><b>Current set-point</b> · A 16-bit converter and buffers set the current of the external charge and discharge modules.</span><span data-for="brake" data-fr="Si l’énergie renvoyée fait trop monter le bus 12 V, un comparateur l’envoie dans une résistance." hidden><b>Brake</b> · If returned energy pushes the 12 V bus too high, a comparator sends it to a resistor.</span><span data-for="hmi" data-fr="Encodeur, boutons, buzzer, connecteur d’écran et lecteur microSD." hidden><b>Buttons, display, SD</b> · Encoder, buttons, buzzer, display header and microSD socket.</span></div></div></div>
+</div></section>
+<section id="how" style="border-top:1px solid var(--line)"><div class="wrap stack">
+  <div class="sec-head" style="margin-bottom:8px"><p class="eyebrow">02 · Principle</p><h2 data-fr="Un seul chemin pour le courant">One road for all the cell current</h2>
+  <p class="lead" data-fr="Fusible, deux MOSFET tête-bêche, shunt. Grilles basses, le courant est bloqué dans les deux sens, même cellule inversée.">Fuse, two back-to-back MOSFETs, shunt. With the gates low, current is blocked both ways, even with the cell plugged in backwards.</p></div>
+<div class="bench"><div class="bench-b scroll-x"><table class="verdicts"><tbody><tr><th>Charge</th><td>External step-up/down module fed by the 12 V bus</td></tr><tr><th>Discharge</th><td>Planned through a second module that returns energy to the bus; still to be chosen</td></tr><tr><th>Brake</th><td>Resistor switched on when the bus voltage rises too high</td></tr><tr><th>Hardware limits</th><td>Voltage, current and temperature, without firmware</td></tr></tbody></table></div></div>
+</div></section>
+<section id="revs" style="border-top:1px solid var(--line)"><div class="wrap stack">
+  <div class="sec-head" style="margin-bottom:8px"><p class="eyebrow">03 · Revisions</p><h2 data-fr="Moitié moins de surface entre rev0.3 et rev0.4">Half the area between rev0.3 and rev0.4</h2>
+  <p class="lead" data-fr="Le module de charge est passé du côté au dessous de la carte, sur une plaque d&#x27;aluminium qui le refroidit.">The charge module moved from beside the board to underneath it, on an aluminium plate that cools it.</p></div>
+<div class="bench"><div class="bench-b scroll-x"><table class="verdicts"><tbody><tr><th>Board</th><td>120 × 230.5 mm in L shape → 112 × 100 mm, 51 % less area</td></tr><tr><th>Power plugs</th><td>Polarity corrected to match the + and − markings</td></tr><tr><th>Regulator capacitors</th><td>From 40–50 mm to under 10 mm from their chips</td></tr></tbody></table></div></div>
+</div></section>
+<section id="checks" style="border-top:1px solid var(--line)"><div class="wrap stack">
+  <div class="sec-head" style="margin-bottom:8px"><p class="eyebrow">04 · Checks</p><h2 data-fr="Déjà vérifié, et ce qui reste">Checked so far, and what is left</h2>
+  <p class="lead" data-fr="Vérifications logicielles seulement, aucune mesure.">Software checks only, no measurement yet.</p></div>
+<div class="bench"><div class="bench-b scroll-x"><table class="verdicts"><tbody><tr><th>ERC</th><td>0 errors</td></tr><tr><th>DRC</th><td>0 errors, 0 unconnected; 540 warnings, 538 on silkscreen</td></tr><tr><th>Next</th><td>Choose the discharge module, order the board, measure temperature at high current</td></tr></tbody></table></div></div>
+</div></section>
+</main>
+
+<footer><div class="wrap"><a class="crumb" href="../index.html">← Saad Mahfoudi</a><span class="mono" data-fr="PoC interne : valeurs illustratives, pas de données client">Personal project · design data from the project files</span></div></footer>
+
+<script src="../assets/js/site.js"></script>
+<script>
+document.querySelectorAll('[data-board-scope]').forEach(s=>{const bs=[...s.querySelectorAll('[data-hl]')];
+  bs.forEach(b=>b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';bs.forEach(x=>x.setAttribute('aria-pressed',x===b&&on));
+    s.querySelectorAll('[data-for]').forEach(p=>{p.hidden=p.dataset.for!==(on?b.dataset.hl:'')})}))});
+</script>
+<script src="../assets/js/board.js" defer></script>
+</body>
+</html>

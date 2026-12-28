@@ -14,6 +14,12 @@ projects/bms.html              BMS supervisor (Stateflow chart + logged run repl
 projects/six-step.html         Six-step PMSM Simulink results (Kwon, Kim & Sul)
 projects/bms-hil.html          L.06 BMS hardware-in-the-loop bench: PIC firmware, PC plant, fault injection, automated tests
 projects/rnd.html              R&D 2026: DC-link estimator, SSCC, RL tuning, sensorless IPMSM, validation platform, OBC
+projects/module-tester.html     48 V / 50 A battery module tester board, interactive KiCad 3D
+projects/cell-tester.html       20 A lithium cell tester board, interactive KiCad 3D
+projects/dc-link.html           DC-Link Capacitor Estimator, screenshots
+projects/obc-lab.html           7.4 kW on-board charger lab (French)
+assets/js/board.js              3D board viewer (three.js), source in src/board/main.js
+assets/models/                  KiCad 3D exports and board textures
 src/inspector/*.js             hero: EV-ARCH / REV 4 · 3D inspector (three.js scene, sim, scope/FFT, UI)
 assets/img/ev-xray-hero.jpg     hero render of the transparent EV (wheels, flows, cards animated over it)
 assets/js/inspector.bundle.js  built bundle of src/inspector (npm i && npm run build:inspector)

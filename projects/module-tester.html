@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Module Tester Board · Saad Mahfoudi</title>
+<meta name="description" content="Control board for a 16S LFP module tester: 50 A in both directions, isolated measurement, hardware protection. Interactive KiCad 3D model.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<style>
+.board3d{position:relative;height:clamp(320px,52vw,600px);cursor:grab;background:radial-gradient(ellipse at 50% 45%,var(--line) 0,var(--sunk) 70%)}
+.board3d:active{cursor:grabbing}
+.board3d canvas,.board3d>img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain}
+.board3d.live>img{display:none}
+.parttip{position:absolute;pointer-events:none;opacity:0;background:var(--ink);color:var(--bg);font:500 12.5px/1.5 var(--f-mono);padding:5px 8px;border-radius:5px;white-space:nowrap;z-index:3}
+.parttip.on{opacity:1}
+.blk3d{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.blk3d button{font:600 12.5px var(--f-mono);min-height:40px;padding:0 12px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer}
+.blk3d button:hover{border-color:var(--hv)}
+.blk3d button[aria-pressed="true"]{background:var(--hv-soft);border-color:var(--hv);color:var(--hv)}
+.verdicts tbody th{width:34%}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../index.html"><i>SM</i><span>Saad Mahfoudi</span></a>
+  <nav class="nav" aria-label="Sections"><a href="#board">3D board</a><a href="#protect">Protection</a><a href="#checks">Checks</a><a href="cell-tester.html">Cell tester</a></nav>
+  <div class="tools"><button class="iconbtn" type="button" data-fr-toggle aria-pressed="true" title="Show French translation on hover">FR</button><button class="iconbtn" type="button" data-theme-toggle>☀ Light</button></div>
+</div></header>
+
+<main>
+<div class="wrap p-hero">
+  <a class="crumb" href="../index.html#projects">← all work</a>
+  <p class="eyebrow" style="margin-top:22px">Electronics · KiCad · December 2026</p>
+  <h1 style="margin-top:12px;font-size:clamp(2rem,4.6vw,3.3rem)" data-fr="Testeur de module batterie : une carte de commande 48 V, 50 A">Battery module tester: a 48 V, 50 A control board</h1>
+  <p class="lead" style="margin-top:14px" data-fr="La carte est conçue pour charger et décharger un module LFP de 16 cellules. En décharge, l&#x27;énergie retourne dans la batterie source. Conçue et vérifiée dans KiCad, pas encore fabriquée.">The board is designed to charge and discharge a 16-cell LFP module. On discharge, the energy goes back into the source battery instead of being burned. Designed and checked in KiCad, not manufactured yet.</p>
+  <dl class="spec"><div><dt>Module</dt><dd>16S LFP · 51.2 V · 100 Ah</dd></div><div><dt>Current</dt><dd>Up to 50 A, both ways</dd></div><div><dt>Power</dt><dd>About 2.9 kW</dd></div><div><dt>Controller</dt><dd>Raspberry Pi Pico W</dd></div><div><dt>Board</dt><dd>112 × 100 mm · 2 layers</dd></div><div><dt>Parts</dt><dd>344, all on top</dd></div><div><dt>Isolation</dt><dd>6 mm gap, milled slots</dd></div><div><dt>Status</dt><dd>Designed, not built</dd></div></dl>
+</div>
+
+<section id="board" style="border-top:1px solid var(--line)"><div class="wrap stack">
+  <div class="sec-head" style="margin-bottom:8px"><p class="eyebrow">01 · Interactive 3D</p><h2 data-fr="La carte, bloc par bloc">The board, block by block</h2>
+  <p class="lead" data-fr="Le chemin de 50 A reste hors carte, sur des câbles de 16 mm². La carte décide quand le fermer, règle le courant et mesure le module.">The 50 A path stays off the board, on 16 mm² cables. The board decides when it may close, sets the current and measures the module.</p></div>
+  <div class="bench" data-board-scope><div class="bench-h"><b>Module tester rev1.0</b><span>KiCad 3D export · drag to rotate · layout not shown</span></div>
+    <div class="board3d" data-board="module-tester" data-label="Module tester rev1.0"><img src="../assets/img/work/module-tester-poster.webp" alt="Module tester rev1.0"></div>
+    <div class="bench-f"><div class="blk3d" role="group" aria-label="Board blocks"><button type="button" data-hl="measurement_island" aria-pressed="false" title="Mesure isolée">Isolated measurement</button><button type="button" data-hl="hw_protection" aria-pressed="false" title="Protection matérielle">Hardware protection</button><button type="button" data-hl="contactor_drivers" aria-pressed="false" title="Commande des contacteurs">Contactor drivers</button><button type="button" data-hl="sepic_port" aria-pressed="false" title="Port convertisseur">Converter port</button><button type="button" data-hl="hmi_comms" aria-pressed="false" title="Écran, SD, CAN">Display, SD, CAN</button></div><div class="infopanel" id="blkinfo" aria-live="polite"><span data-for="">Click a block to isolate it on the board. Revision 1.0.</span><span data-for="measurement_island" data-fr="Seize prises de cellule, la tension du module, le courant et huit températures sont derrière un écart d’isolement de 6 mm avec fentes fraisées. Une erreur de câblage côté module n’atteint pas le contrôleur." hidden><b>Isolated measurement</b> · Sixteen cell taps, module voltage, current and eight temperatures sit behind a 6 mm isolation gap with milled slots, so a wiring mistake on the module stays away from the controller.</span><span data-for="hw_protection" data-fr="Huit sources de défaut alimentent un seul verrou. Chacune ouvre les contacteurs sans attendre le firmware." hidden><b>Hardware protection</b> · Eight fault sources feed one latch. Any of them opens the contactors without waiting for the firmware.</span><span data-for="contactor_drivers" data-fr="Chaque demande de bobine passe par une porte ET avec le verrou de défaut : le logiciel seul ne peut jamais fermer un contacteur." hidden><b>Contactor drivers</b> · Each coil request passes through an AND gate with the fault latch, so software alone can never close a contactor.</span><span data-for="sepic_port" data-fr="Consignes, sens et activation pour un convertisseur bidirectionnel externe. Le convertisseur reste à choisir." hidden><b>Converter port</b> · Set-points, direction and enable for an external bidirectional converter. The converter itself is still to be chosen.</span><span data-for="hmi_comms" data-fr="Un petit écran, une carte microSD pour les mesures et un transceiver CAN piloté par la Pico W." hidden><b>Display, SD, CAN</b> · A small display, a microSD card for the logs and a CAN transceiver driven by the Pico W.</span></div></div></div>
+</div></section>
+<section id="protect" style="border-top:1px solid var(--line)"><div class="wrap stack">
+  <div class="sec-head" style="margin-bottom:8px"><p class="eyebrow">02 · Protection</p><h2 data-fr="Sûre sans le firmware">Safe without the firmware</h2>
+  <p class="lead" data-fr="Huit sources de défaut déclenchent un verrou. Tant qu&#x27;il est actif, contacteurs et convertisseur restent coupés. Seul un appui sur le bouton le libère.">Eight fault sources set one latch. While it is set, contactors and converter stay off, whatever the Pico asks. Only a button press clears it, once every fault is gone.</p></div>
+<div class="bench"><div class="bench-b scroll-x"><table class="verdicts"><tbody><tr><th>Module voltage</th><td>Too high or too low opens the contactors, in hardware</td></tr><tr><th>Current and cells</th><td>Alerts cross the isolation barrier to the latch</td></tr><tr><th>Temperature</th><td>Heatsink and brake comparators; an open sensor counts as a fault</td></tr><tr><th>Supply</th><td>A weak auxiliary supply counts as a fault</td></tr><tr><th>Emergency stop</th><td>Normally-closed contact, in series with the coil supply</td></tr><tr><th>Watchdog</th><td>Trips when the controller stops responding</td></tr></tbody></table></div></div>
+</div></section>
+<section id="checks" style="border-top:1px solid var(--line)"><div class="wrap stack">
+  <div class="sec-head" style="margin-bottom:8px"><p class="eyebrow">03 · Checks</p><h2 data-fr="Déjà vérifié, et ce qui reste">Checked so far, and what is left</h2>
+  <p class="lead" data-fr="Ces vérifications sont logicielles. Rien n&#x27;a encore été simulé, commandé ni mesuré.">These checks were done by software. Nothing has been simulated, ordered or measured yet.</p></div>
+<div class="bench"><div class="bench-b scroll-x"><table class="verdicts"><tbody><tr><th>ERC</th><td>0 errors, 0 warnings on 10 sheets</td></tr><tr><th>DRC</th><td>0 errors, 0 unconnected, 22 minor warnings</td></tr><tr><th>Isolation</th><td>6.01 mm minimum on copper, not voltage-tested</td></tr><tr><th>Next</th><td>Choose the bidirectional converter, order the board, measure temperatures near full current</td></tr></tbody></table></div></div>
+</div></section>
+</main>
+
+<footer><div class="wrap"><a class="crumb" href="../index.html">← Saad Mahfoudi</a><span class="mono" data-fr="PoC interne : valeurs illustratives, pas de données client">Personal project · design data from the project files</span></div></footer>
+
+<script src="../assets/js/site.js"></script>
+<script>
+document.querySelectorAll('[data-board-scope]').forEach(s=>{const bs=[...s.querySelectorAll('[data-hl]')];
+  bs.forEach(b=>b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';bs.forEach(x=>x.setAttribute('aria-pressed',x===b&&on));
+    s.querySelectorAll('[data-for]').forEach(p=>{p.hidden=p.dataset.for!==(on?b.dataset.hl:'')})}))});
+</script>
+<script src="../assets/js/board.js" defer></script>
+</body>
+</html>
