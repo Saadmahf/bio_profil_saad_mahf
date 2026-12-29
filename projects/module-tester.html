@@ -20,6 +20,12 @@
 .blk3d button{font:600 12.5px var(--f-mono);min-height:40px;padding:0 12px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer}
 .blk3d button:hover{border-color:var(--hv)}
 .blk3d button[aria-pressed="true"]{background:var(--hv-soft);border-color:var(--hv);color:var(--hv)}
+.shots3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.shots3 button{padding:0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--sunk);cursor:zoom-in;text-align:left;color:var(--ink);display:block}
+.shots3 button:last-child{grid-column:1/-1}
+.shots3 img{width:100%;height:auto;display:block}
+.shots3 span{display:block;font:500 12.5px var(--f-mono);color:var(--muted);padding:9px 12px;border-top:1px solid var(--line);background:var(--surface)}
+@media (max-width:720px){.shots3{grid-template-columns:1fr}}
 .verdicts tbody th{width:34%}
 </style>
 </head>
@@ -42,8 +48,8 @@
 <section id="board" style="border-top:1px solid var(--line)"><div class="wrap stack">
   <div class="sec-head" style="margin-bottom:8px"><p class="eyebrow">01 · Interactive 3D</p><h2 data-fr="La carte, bloc par bloc">The board, block by block</h2>
   <p class="lead" data-fr="Le chemin de 50 A reste hors carte, sur des câbles de 16 mm². La carte décide quand le fermer, règle le courant et mesure le module.">The 50 A path stays off the board, on 16 mm² cables. The board decides when it may close, sets the current and measures the module.</p></div>
-  <div class="bench" data-board-scope><div class="bench-h"><b>Module tester rev1.0</b><span>KiCad 3D export · drag to rotate · hover a part</span></div>
-    <div class="board3d" data-board="module-tester" data-label="Module tester rev1.0"><img src="../assets/img/work/module-tester-poster.webp" alt="Module tester rev1.0"></div>
+  <div class="bench" data-board-scope><div class="bench-h"><b>Module tester rev1.0</b><span>KiCad 3D export · drag to rotate · tap or hover a part</span></div>
+    <div class="board3d" data-board="module-tester" data-label="Module tester rev1.0"><img src="../assets/img/work/module-tester-poster.webp?v=4" alt="Module tester rev1.0"></div>
     <div class="bench-f"><div class="blk3d" role="group" aria-label="Board blocks"><button type="button" data-hl="measurement_island" aria-pressed="false" title="Mesure isolée">Isolated measurement</button><button type="button" data-hl="hw_protection" aria-pressed="false" title="Protection matérielle">Hardware protection</button><button type="button" data-hl="contactor_drivers" aria-pressed="false" title="Commande des contacteurs">Contactor drivers</button><button type="button" data-hl="sepic_port" aria-pressed="false" title="Port convertisseur">Converter port</button><button type="button" data-hl="hmi_comms" aria-pressed="false" title="Écran, SD, CAN">Display, SD, CAN</button></div><div class="infopanel" id="blkinfo" aria-live="polite"><span data-for="">Click a block to isolate it on the board. Revision 1.0.</span><span data-for="measurement_island" data-fr="Seize prises de cellule, la tension du module, le courant et huit températures sont derrière un écart d’isolement de 6 mm avec fentes fraisées. Une erreur de câblage côté module n’atteint pas le contrôleur." hidden><b>Isolated measurement</b> · Sixteen cell taps, module voltage, current and eight temperatures sit behind a 6 mm isolation gap with milled slots, so a wiring mistake on the module stays away from the controller.</span><span data-for="hw_protection" data-fr="Huit sources de défaut alimentent un seul verrou. Chacune ouvre les contacteurs sans attendre le firmware." hidden><b>Hardware protection</b> · Eight fault sources feed one latch. Any of them opens the contactors without waiting for the firmware.</span><span data-for="contactor_drivers" data-fr="Chaque demande de bobine passe par une porte ET avec le verrou de défaut : le logiciel seul ne peut jamais fermer un contacteur." hidden><b>Contactor drivers</b> · Each coil request passes through an AND gate with the fault latch, so software alone can never close a contactor.</span><span data-for="sepic_port" data-fr="Consignes, sens et activation pour un convertisseur bidirectionnel externe. Le convertisseur reste à choisir." hidden><b>Converter port</b> · Set-points, direction and enable for an external bidirectional converter. The converter itself is still to be chosen.</span><span data-for="hmi_comms" data-fr="Un petit écran, une carte microSD pour les mesures et un transceiver CAN piloté par la Pico W." hidden><b>Display, SD, CAN</b> · A small display, a microSD card for the logs and a CAN transceiver driven by the Pico W.</span></div></div></div>
 </div></section>
 <section id="protect" style="border-top:1px solid var(--line)"><div class="wrap stack">
@@ -54,7 +60,7 @@
 <section id="pcb" style="border-top:1px solid var(--line)"><div class="wrap stack">
   <div class="sec-head" style="margin-bottom:8px"><p class="eyebrow">03 · PCB</p><h2 data-fr="La carte en images">The board in pictures</h2>
   <p class="lead" data-fr="La carte vue de dessus, de dessous et en perspective.">KiCad renders from above, from below and in perspective.</p></div>
-<div class="gallery big"><button type="button" data-zoom="../assets/img/work/mt-top.webp" data-cap="Top side"><img src="../assets/img/work/mt-top.webp" alt="Top side" loading="lazy"><span>Top side</span></button><button type="button" data-zoom="../assets/img/work/mt-bottom.webp" data-cap="Bottom side"><img src="../assets/img/work/mt-bottom.webp" alt="Bottom side" loading="lazy"><span>Bottom side</span></button><button type="button" data-zoom="../assets/img/work/mt-iso.webp" data-cap="3D render"><img src="../assets/img/work/mt-iso.webp" alt="3D render" loading="lazy"><span>3D render</span></button></div>
+<div class="shots3"><button type="button" data-zoom="../assets/img/work/mt-top-full.webp" data-cap="Top side"><img src="../assets/img/work/mt-top-full.webp" width="1800" height="1598" alt="Top side" loading="lazy"><span>Top side</span></button><button type="button" data-zoom="../assets/img/work/mt-bottom-full.webp" data-cap="Bottom side"><img src="../assets/img/work/mt-bottom-full.webp" width="1800" height="1598" alt="Bottom side" loading="lazy"><span>Bottom side</span></button><button type="button" data-zoom="../assets/img/work/mt-iso-full.webp" data-cap="3D render"><img src="../assets/img/work/mt-iso-full.webp" width="1800" height="1417" alt="3D render" loading="lazy"><span>3D render</span></button></div>
 </div></section>
 
 <section id="checks" style="border-top:1px solid var(--line)"><div class="wrap stack">
@@ -72,6 +78,6 @@ document.querySelectorAll('[data-board-scope]').forEach(s=>{const bs=[...s.query
   bs.forEach(b=>b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';bs.forEach(x=>x.setAttribute('aria-pressed',x===b&&on));
     s.querySelectorAll('[data-for]').forEach(p=>{p.hidden=p.dataset.for!==(on?b.dataset.hl:'')})}))});
 </script>
-<script src="../assets/js/board.js" defer></script>
+<script src="../assets/js/board.js?v=4" defer></script>
 </body>
 </html>

@@ -8,6 +8,7 @@ import { RoomEnvironment } from 'three-board/examples/jsm/environments/RoomEnvir
 import { MeshoptDecoder } from 'three-board/examples/jsm/libs/meshopt_decoder.module.js';
 
 const base = new URL('../models/', document.currentScript.src).href;
+const ver = new URL(document.currentScript.src).search; // same version on every model file, so a browser never mixes old and new
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
@@ -18,10 +19,10 @@ async function unpack(b64) {
 
 async function start(host) {
   const name = host.dataset.board, scope = host.closest('[data-board-scope]') || host;
-  if (!(window.BOARDS && BOARDS[name])) await script(base + name + '.js');
+  if (!(window.BOARDS && BOARDS[name])) await script(base + name + '.js' + ver);
   const D = BOARDS[name];
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  renderer.setPixelRatio(Math.min(innerWidth < 800 ? 3 : 2, Math.max(1.5, devicePixelRatio)));
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
   const scene = new THREE.Scene();
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
@@ -56,7 +57,7 @@ async function start(host) {
   sub.rotation.x = Math.PI / 2; sub.position.y = 1.5; root.add(sub);
   const tl = new THREE.TextureLoader();
   const face = async (side, y, flip) => {
-    const t = await tl.loadAsync(base + name + '-' + side + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const t = await tl.loadAsync(base + name + '-' + side + '.webp' + ver); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, alphaTest: .5, transparent: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 }));
     m.rotation.x = flip * Math.PI / 2; m.position.set(w / 2, y, h / 2); root.add(m); return m;
   };
